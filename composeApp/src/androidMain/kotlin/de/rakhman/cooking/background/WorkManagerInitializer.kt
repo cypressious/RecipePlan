@@ -2,12 +2,7 @@ package de.rakhman.cooking
 
 import android.content.Context
 import android.util.Log
-import androidx.work.Constraints
-import androidx.work.ExistingPeriodicWorkPolicy
-import androidx.work.NetworkType
-import androidx.work.PeriodicWorkRequestBuilder
-import androidx.work.WorkManager
-import java.util.concurrent.TimeUnit
+import androidx.work.*
 
 /**
  * Helper class to initialize and schedule the daily background reload worker.
@@ -31,7 +26,7 @@ object WorkManagerInitializer {
         // Create a periodic work request that runs once per day
         val dailyReloadRequest = PeriodicWorkRequestBuilder<DailyReloadWorker>(
             repeatInterval = 24,
-            repeatIntervalTimeUnit = TimeUnit.HOURS
+            repeatIntervalTimeUnit = HOURS
         )
             .setConstraints(constraints)
             .build()

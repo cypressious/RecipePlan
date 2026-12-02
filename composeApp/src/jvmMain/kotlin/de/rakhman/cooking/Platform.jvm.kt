@@ -14,7 +14,7 @@ actual abstract class PlatformContext {
 
 actual fun openUrl(url: String, c: PlatformContext) {
     try {
-        if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.BROWSE)) {
+        if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(BROWSE)) {
             Desktop.getDesktop().browse(URI(url))
         }
     } catch (e: Exception) {

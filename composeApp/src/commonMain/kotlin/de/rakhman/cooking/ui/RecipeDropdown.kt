@@ -34,7 +34,7 @@ fun RecipeDropdown(
 
     Box(
         modifier = Modifier.padding(end = 12.dp),
-        contentAlignment = Alignment.Center
+        contentAlignment = Center
     ) {
         if (recipe.id != ID_TEMPORARY) {
             IconButton(onClick = { expanded = true }) {
@@ -64,7 +64,7 @@ fun RecipeDropdown(
                         }
                     )
                 }
-                if (screen == ScreenState.Shop) {
+                if (screen == Shop) {
                     DropdownMenuItem(
                         text = { Text(stringResource(Res.string.remove_from_shop)) },
                         leadingIcon = { 
@@ -80,7 +80,7 @@ fun RecipeDropdown(
                         }
                     )
                 }
-                if (screen == ScreenState.Plan) {
+                if (screen == Plan) {
                     DropdownMenuItem(
                         text = { Text(stringResource(Res.string.remove_from_plan)) },
                         leadingIcon = { 

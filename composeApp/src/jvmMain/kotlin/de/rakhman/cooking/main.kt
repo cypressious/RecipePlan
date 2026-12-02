@@ -16,7 +16,7 @@ import java.util.*
 
 fun main() {
     System.setProperty(DEBUG_PROPERTY_NAME, DEBUG_PROPERTY_VALUE_ON)
-    Locale.setDefault(Locale.US)
+    Locale.setDefault(US)
     val events = Events()
     val states = States()
 

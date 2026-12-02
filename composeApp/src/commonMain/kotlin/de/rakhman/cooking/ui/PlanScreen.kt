@@ -31,7 +31,7 @@ import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 fun PlanScreen(modifier: Modifier, isShop: Boolean) {
-    val recipeState = RecipesState.composeValue() as? RecipesState.Success ?: return
+    val recipeState = RecipesState.composeValue() as? Success ?: return
     Box(modifier = modifier.fillMaxSize()) {
         val planRecipes =
             (if (isShop) recipeState.shop else recipeState.plan)
@@ -39,7 +39,7 @@ fun PlanScreen(modifier: Modifier, isShop: Boolean) {
 
         AnimatedVisibility(
             planRecipes.isEmpty(),
-            modifier = Modifier.align(Alignment.Center)
+            modifier = Modifier.align(Center)
         ) {
             Text(
                 stringResource(resource = Res.string.no_entries),
@@ -72,7 +72,7 @@ fun PlanScreen(modifier: Modifier, isShop: Boolean) {
                 onClick = EvasLaunching { TransferAllToPlanEvent.emitAsync() },
                 icon = { Icon(Icons.Filled.DateRange, stringResource(Res.string.next)) },
                 text = { Text(stringResource(Res.string.transfer_all_to_plan)) },
-                modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp),
+                modifier = Modifier.align(BottomCenter).padding(16.dp),
                 containerColor = MaterialTheme.colorScheme.primary
             )
         }
@@ -121,7 +121,7 @@ private fun RowScope.PlanCheckbox(recipe: RecipeDto, isShop: Boolean) {
             checked = checked,
             enabled = enabled,
             onCheckedChange = null,
-            modifier = Modifier.align(Alignment.Center)
+            modifier = Modifier.align(Center)
         )
     }
 }

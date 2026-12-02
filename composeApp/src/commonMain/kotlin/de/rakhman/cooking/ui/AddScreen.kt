@@ -9,11 +9,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
-import androidx.compose.ui.focus.*
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.platform.*
 import androidx.compose.ui.text.*
-import androidx.compose.ui.text.input.*
 import androidx.compose.ui.unit.*
 import com.fleeksoft.ksoup.Ksoup
 import com.fleeksoft.ksoup.network.parseGetRequest
@@ -40,7 +38,7 @@ val allTargets = listOf(ScreenState.Plan, ScreenState.Shop, ScreenState.Recipes)
 @Composable
 fun AddScreen(modifier: Modifier, editingRecipe: RecipeDto?, initialData: String?) {
     val composeValue = ScreenState.composeValue()
-    var target by remember { mutableStateOf((composeValue as? ScreenState.Add)?.target ?: ScreenState.Recipes) }
+    var target by remember { mutableStateOf((composeValue as? Add)?.target ?: ScreenState.Recipes) }
     var tags by remember { mutableStateOf(editingRecipe?.tags ?: emptySet()) }
 
     Column(modifier.fillMaxSize()) {
@@ -86,9 +84,9 @@ fun AddScreen(modifier: Modifier, editingRecipe: RecipeDto?, initialData: String
                 label = { Text(stringResource(Res.string.title)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                keyboardOptions = KeyboardOptions(imeAction = Next),
                 keyboardActions = KeyboardActions(
-                    onDone = { focusManager.moveFocus(FocusDirection.Next) }),
+                    onDone = { focusManager.moveFocus(Next) }),
             )
 
             OutlinedTextField(
@@ -97,7 +95,7 @@ fun AddScreen(modifier: Modifier, editingRecipe: RecipeDto?, initialData: String
                 label = { Text(stringResource(Res.string.url)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth().padding(bottom = 14.dp),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardOptions = KeyboardOptions(imeAction = Done),
                 keyboardActions = KeyboardActions(
                     onDone = { if (enabled) submit() }),
             )
@@ -106,10 +104,10 @@ fun AddScreen(modifier: Modifier, editingRecipe: RecipeDto?, initialData: String
                 modifier = Modifier.padding(bottom = 14.dp),
             ) {
                 val recipeState = RecipesState.composeValue()
-                var allTags by remember { mutableStateOf((recipeState as? RecipesState.Success)?.allTags.orEmpty()) }
+                var allTags by remember { mutableStateOf((recipeState as? Success)?.allTags.orEmpty()) }
                 // React to recipe state changes (e.g., when loading finishes), and keep any user-added tags
                 LaunchedEffect(recipeState) {
-                    val newTags = (recipeState as? RecipesState.Success)?.allTags.orEmpty()
+                    val newTags = (recipeState as? Success)?.allTags.orEmpty()
                     allTags = (allTags + newTags)
                 }
 
@@ -158,7 +156,7 @@ fun AddScreen(modifier: Modifier, editingRecipe: RecipeDto?, initialData: String
 
 @Composable
 private fun NewTagField(cb: (String) -> Unit) {
-    Box(modifier = Modifier.padding(6.dp), contentAlignment = Alignment.CenterStart) {
+    Box(modifier = Modifier.padding(6.dp), contentAlignment = CenterStart) {
         var newTag by remember { mutableStateOf("") }
         BasicTextField(
             value = newTag,
@@ -166,7 +164,7 @@ private fun NewTagField(cb: (String) -> Unit) {
             textStyle = TextStyle(color = MaterialTheme.colorScheme.onSurface),
             cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
             onValueChange = { newTag = it.trim().replace(";", "") },
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardOptions = KeyboardOptions(imeAction = Done),
             keyboardActions = KeyboardActions(
                 onDone = {
                     cb(newTag)

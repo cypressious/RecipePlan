@@ -47,10 +47,10 @@ fun MyTopBar() {
         ),
         title = { Text(stringResource(screenState.title)) },
         navigationIcon = {
-            if (screenState !is ScreenState.BaseScreen) {
+            if (screenState !is BaseScreen) {
                 IconButton(onClick = EvasLaunching {
                     ScreenState.set(when(screenState) {
-                        is ScreenState.Add -> screenState.target
+                        is Add -> screenState.target
                         else -> ScreenState.Plan
                     })
                 }
@@ -63,7 +63,7 @@ fun MyTopBar() {
             }
         },
         actions = {
-            if (screenState is ScreenState.BaseScreen) {
+            if (screenState is BaseScreen) {
                 val syncState = SyncState.composeValue()
                 IconButton(onClick = EvasLaunching { if (!syncState.isSyncing) ReloadEvent.emit() }) {
                     val infiniteTransition = rememberInfiniteTransition()

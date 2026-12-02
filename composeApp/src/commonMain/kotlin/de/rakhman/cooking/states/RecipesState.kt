@@ -184,7 +184,7 @@ private inline fun <reified T : Event> CoroutineScope.collectEventsAsyncCatching
 context(c: RecipeContext)
 private suspend fun setDeleted(id: Long) {
     val state = RecipesState.value()
-    if (state is RecipesState.Success) {
+    if (state is Success) {
         RecipesState.set(RecipesState.Success(state.recipes.filter { it.id != id }, state.plan, state.shop))
     }
     withContext(Dispatchers.IO) {
@@ -196,7 +196,7 @@ private suspend fun setDeleted(id: Long) {
 context(c: RecipeContext)
 private suspend fun transferAllToPlan() {
     val state = RecipesState.value()
-    if (state is RecipesState.Success && state.shop.isNotEmpty()) {
+    if (state is Success && state.shop.isNotEmpty()) {
         // Create new plan with all shop items added
         val newPlan = (state.plan + state.shop).distinct()
         // Empty the shop
@@ -249,7 +249,7 @@ private suspend fun updatePlanAndShop(
 
     if (updateStateOptimistically) {
         val state = RecipesState.value()
-        if (state is RecipesState.Success) {
+        if (state is Success) {
             val (newPlan, newShop) = newPlanAndShop(state.plan, state.shop)
             RecipesState.set(RecipesState.Success(state.recipes, newPlan, newShop))
         }
@@ -270,10 +270,10 @@ private suspend fun updatePlanAndShop(
 context(c: RecipeContext)
 private suspend fun updateRecipe(id: Long, title: String, url: String?, tags: Set<String>) {
     val state = RecipesState.value()
-    val target = (ScreenState.value() as? ScreenState.Add)?.target
+    val target = (ScreenState.value() as? Add)?.target
     ScreenState.set(target ?: ScreenState.Recipes)
 
-    if (state is RecipesState.Success) {
+    if (state is Success) {
         RecipesState.set(
             RecipesState.Success(
                 state.recipes.map { if (it.id == id) RecipeDto.create(id, title, url, it.counter, tags) else it },
@@ -295,12 +295,12 @@ private suspend fun addRecipe(title: String, url: String?, target: ScreenState.B
     ScreenState.set(target)
 
     val state = RecipesState.value()
-    if (state is RecipesState.Success) {
+    if (state is Success) {
         RecipesState.set(
             RecipesState.Success(
                 state.recipes + RecipeDto.create(ID_TEMPORARY, title, url, 0, tags),
-                state.plan.let { if (target == ScreenState.Plan) it + ID_TEMPORARY else it },
-                state.shop.let { if (target == ScreenState.Shop) it + ID_TEMPORARY else it },
+                state.plan.let { if (target == Plan) it + ID_TEMPORARY else it },
+                state.shop.let { if (target == Shop) it + ID_TEMPORARY else it },
             )
         )
     }
@@ -309,12 +309,12 @@ private suspend fun addRecipe(title: String, url: String?, target: ScreenState.B
         val id = c.sheets.getNewId()
         c.sheets.updateRecipe(id, title, url, tags)
 
-        if (target == ScreenState.Shop) {
+        if (target == Shop) {
             updatePlanAndShop(
                 addIdToShop = id,
                 updateStateOptimistically = false
             )
-        } else if (target == ScreenState.Plan) {
+        } else if (target == Plan) {
             updatePlanAndShop(
                 addIdToPlan = id,
                 removeIdFromShop = null,

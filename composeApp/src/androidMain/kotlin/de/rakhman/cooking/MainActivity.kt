@@ -57,7 +57,7 @@ class MainActivity : ComponentActivity() {
         intent
             ?.takeIf { it.action == ACTION_SEND }
             ?.getStringExtra(EXTRA_TEXT)?.let {
-                states.setState(ScreenState, ScreenState.Add(ScreenState.Recipes, initialData = it))
+                states.setState(ScreenState, ScreenState.Add(Recipes, initialData = it))
                 intent = null
             }
     }
