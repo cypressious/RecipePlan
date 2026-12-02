@@ -6,8 +6,6 @@ androidx-activityCompose = "1.13.0"
 androidx-lifecycle = "2.11.0"
 androidx-work = "2.12.0"
 compose-multiplatform = "1.13.0"
-# The org.jetbrains.compose.material3 wrapper artifact is versioned independently of the plugin
-compose-material3 = "1.9.0"
 evas = "1.4.0"
 glanceAppwidget = "1.2.0"
 googleApiClient = "2.9.2"
@@ -25,7 +23,7 @@ hotReload = "1.3.0"
 [libraries]
 compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "compose-multiplatform" }
 compose-foundation = { module = "org.jetbrains.compose.foundation:foundation", version.ref = "compose-multiplatform" }
-compose-material3 = { module = "org.jetbrains.compose.material3:material3", version.ref = "compose-material3" }
+compose-material3 = { module = "org.jetbrains.compose.material3:material3", version.ref = "compose-multiplatform" }
 compose-ui = { module = "org.jetbrains.compose.ui:ui", version.ref = "compose-multiplatform" }
 compose-ui-tooling = { module = "org.jetbrains.compose.ui:ui-tooling", version.ref = "compose-multiplatform" }
 compose-ui-tooling-preview = { module = "org.jetbrains.compose.ui:ui-tooling-preview", version.ref = "compose-multiplatform" }

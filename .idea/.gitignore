@@ -12,6 +12,9 @@ modules.xml
 /caches/deviceStreaming.xml
 /AndroidProjectSystem.xml
 /libraries/
+/artifacts/shared.xml
+/artifacts/shared_jvm.xml
+/kotlinc.xml
 /misc.xml
 /gradle.xml
 /migrations.xml
