@@ -19,7 +19,9 @@ kotlin {
     }
     android {
         namespace = "de.rakhman.cooking"
-        compileSdk = libs.versions.android.compileSdk.get().toInt()
+        compileSdk {
+            version = release(37) { minorApiLevel = 1 }
+        }
         minSdk = libs.versions.android.minSdk.get().toInt()
 
         compilerOptions {
