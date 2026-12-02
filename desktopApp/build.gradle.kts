@@ -20,7 +20,7 @@ kotlin {
 
 dependencies {
     implementation(projects.shared)
-    implementation(compose.desktop.currentOs)
+    implementation(libs.compose.desktop)
     implementation(libs.kotlinx.coroutines.swing)
     implementation(libs.evas)
     implementation(libs.evas.compose)

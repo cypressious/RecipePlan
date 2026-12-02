@@ -5,6 +5,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -162,23 +167,31 @@ fun AddScreen(modifier: Modifier, editingRecipe: RecipeDto?, initialData: String
 @Composable
 private fun NewTagField(cb: (String) -> Unit) {
     Box(modifier = Modifier.padding(6.dp), contentAlignment = CenterStart) {
-        var newTag by remember { mutableStateOf("") }
+        val newTag = rememberTextFieldState()
         BasicTextField(
-            value = newTag,
-            singleLine = true,
+            state = newTag,
             textStyle = TextStyle(color = MaterialTheme.colorScheme.onSurface),
             cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-            onValueChange = { newTag = it.trim().replace(";", "") },
+            inputTransformation = remember {
+                InputTransformation {
+                    val text = asCharSequence().toString()
+                    val filtered = text.trim().replace(";", "")
+                    if (filtered != text) {
+                        replace(0, length, filtered)
+                        placeCursorBeforeCharAt(filtered.length)
+                    }
+                }
+            },
+            lineLimits = TextFieldLineLimits.SingleLine,
             keyboardOptions = KeyboardOptions(imeAction = Done),
-            keyboardActions = KeyboardActions(
-                onDone = {
-                    cb(newTag)
-                    newTag = ""
-                }),
+            onKeyboardAction = KeyboardActionHandler {
+                cb(newTag.text.toString())
+                newTag.clearText()
+            },
         )
 
         Text(
-            text = if (newTag.isBlank()) stringResource(Res.string.new_tag) else "",
+            text = if (newTag.text.isBlank()) stringResource(Res.string.new_tag) else "",
             fontSize = 14.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

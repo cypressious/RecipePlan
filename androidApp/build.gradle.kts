@@ -88,6 +88,6 @@ dependencies {
     implementation(libs.play.services.auth)
     implementation(libs.google.api.services.sheets)
     implementation(libs.google.api.client)
-    implementation(compose.preview)
-    debugImplementation(compose.uiTooling)
+    implementation(libs.compose.ui.tooling.preview)
+    debugImplementation(libs.compose.ui.tooling)
 }

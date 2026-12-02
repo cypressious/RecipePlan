@@ -11,7 +11,9 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
-import androidx.compose.ui.backhandler.*
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import de.rakhman.cooking.events.DeleteEvent
 import de.rakhman.cooking.events.DeleteRequestEvent
 import de.rakhman.cooking.events.NotificationEvent
@@ -44,12 +46,15 @@ fun App() {
     MaterialTheme(getColorScheme()) {
         val screenState = ScreenState.composeValue()
 
-        BackHandler(true, EvasLaunching {
-            when (screenState) {
-                is Add -> ScreenState.set(screenState.target)
-                else -> ScreenState.set(ScreenState.Plan)
+        NavigationBackHandler(
+            state = rememberNavigationEventState(NavigationEventInfo.None),
+            onBackCompleted = EvasLaunching {
+                when (screenState) {
+                    is Add -> ScreenState.set(screenState.target)
+                    else -> ScreenState.set(ScreenState.Plan)
+                }
             }
-        })
+        )
 
         val snackbarHostState = remember { SnackbarHostState() }
         var recipeToBeDeleted by remember { mutableStateOf<RecipeDto?>(null) }
