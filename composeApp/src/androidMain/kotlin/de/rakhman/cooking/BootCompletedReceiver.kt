@@ -9,7 +9,7 @@ import android.util.Log
  * BroadcastReceiver that listens for BOOT_COMPLETED events to reschedule the daily work manager task.
  */
 class BootCompletedReceiver : BroadcastReceiver() {
-    companion object {
+    companion {
         private const val TAG = "BootCompletedReceiver"
     }
 

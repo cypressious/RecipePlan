@@ -17,6 +17,7 @@ kotlin {
         freeCompilerArgs.add("-Xcontext-sensitive-resolution")
         freeCompilerArgs.add("-Xname-based-destructuring=complete")
         freeCompilerArgs.add("-Xexpect-actual-classes")
+        freeCompilerArgs.add("-Xcompanion-blocks")
         progressiveMode = true
     }
     androidTarget {

@@ -43,7 +43,7 @@ class RecipeDto private constructor(
         require(tags.none { it.isBlank() }) { "Tags must not contain blank items" }
     }
 
-    companion object {
+    companion {
         const val SEPARATOR_TAGS = ";"
 
         fun create(

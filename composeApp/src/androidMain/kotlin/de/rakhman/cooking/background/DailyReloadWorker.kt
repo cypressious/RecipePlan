@@ -14,7 +14,7 @@ class DailyReloadWorker(
     params: WorkerParameters
 ) : CoroutineWorker(context, params) {
 
-    companion object {
+    companion {
         private const val TAG = "DailyReloadWorker"
     }
 
