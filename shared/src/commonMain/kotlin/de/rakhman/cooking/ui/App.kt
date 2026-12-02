@@ -11,6 +11,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
@@ -29,7 +30,6 @@ import io.sellmair.evas.emitAsync
 import io.sellmair.evas.set
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
-import androidx.compose.ui.tooling.preview.Preview
 import recipeplan.shared.generated.resources.*
 
 @Composable
@@ -40,7 +40,6 @@ fun AppPreview() {
     }
 }
 
-@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun App() {
     MaterialTheme(getColorScheme()) {
