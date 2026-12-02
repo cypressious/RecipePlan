@@ -12,7 +12,6 @@ modules.xml
 /caches/deviceStreaming.xml
 /AndroidProjectSystem.xml
 /libraries/
-/artifacts/composeApp_jvm.xml
 /misc.xml
 /gradle.xml
 /migrations.xml

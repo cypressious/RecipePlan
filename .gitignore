@@ -17,7 +17,7 @@ captures
 **/xcshareddata/WorkspaceSettings.xcsettings
 **/tokens/StoredCredential
 /recipe-keystore.jks
-composeApp/release
+**/release
 /shared/src/jvmMain/resources/credentials.json
 /.idea/uiDesigner.xml
 /.idea/deviceManager.xml
