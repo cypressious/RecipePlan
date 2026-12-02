@@ -250,14 +250,14 @@ private suspend fun updatePlanAndShop(
     if (updateStateOptimistically) {
         val state = RecipesState.value()
         if (state is Success) {
-            val (newPlan, newShop) = newPlanAndShop(state.plan, state.shop)
+            val [newPlan, newShop] = newPlanAndShop(state.plan, state.shop)
             RecipesState.set(RecipesState.Success(state.recipes, newPlan, newShop))
         }
     }
 
     withContext(Dispatchers.IO) {
-        val (oldPlan, oldShop) = c.sheets.getPlanAndShop()
-        val (newPlan, newShop) = newPlanAndShop(oldPlan, oldShop)
+        val [oldPlan, oldShop] = c.sheets.getPlanAndShop()
+        val [newPlan, newShop] = newPlanAndShop(oldPlan, oldShop)
 
         c.sheets.updatePlanAndShop(
             newPlan = newPlan,
@@ -332,7 +332,7 @@ suspend fun syncWithSheets() = withContext(Dispatchers.IO) {
     val planDeferred = async { c.sheets.getPlanAndShop() }
 
     val recipes = recipesDeferred.await()
-    val (plan, shop) = planDeferred.await()
+    val [plan, shop] = planDeferred.await()
 
     c.database.updateWith(recipes, plan, shop)
     withContext(Dispatchers.Default) { updateWidget(c.platformContext) }

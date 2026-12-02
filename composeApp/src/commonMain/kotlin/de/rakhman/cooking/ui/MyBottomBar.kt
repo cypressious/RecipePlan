@@ -34,7 +34,7 @@ fun MyBottomBar() {
                 .height(70.dp),
         ) {
             val screenState = ScreenState.composeValue()
-            for ((state, icon) in tabs) {
+            for ([state, icon] in tabs) {
                 NavigationBarItem(
                     selected = screenState == state,
                     onClick = EvasLaunching { ChangeScreenEvent(state).emit(); ScreenState.set(state) },

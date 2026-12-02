@@ -15,6 +15,7 @@ kotlin {
     compilerOptions {
         freeCompilerArgs.add("-Xrender-internal-diagnostic-names")
         freeCompilerArgs.add("-Xcontext-sensitive-resolution")
+        freeCompilerArgs.add("-Xname-based-destructuring=complete")
         freeCompilerArgs.add("-Xexpect-actual-classes")
         progressiveMode = true
     }
