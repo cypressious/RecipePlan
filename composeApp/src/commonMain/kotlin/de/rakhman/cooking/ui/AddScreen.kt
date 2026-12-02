@@ -24,7 +24,9 @@ import de.rakhman.cooking.states.ScreenState
 import io.sellmair.evas.compose.EvasLaunching
 import io.sellmair.evas.compose.composeValue
 import io.sellmair.evas.emitAsync
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
@@ -55,6 +57,9 @@ fun AddScreen(modifier: Modifier, editingRecipe: RecipeDto?, initialData: String
                     val doc = Ksoup.parseGetRequest(url)
                     title = doc.title()
                 } catch (e: Exception) {
+                    if (e is CancellationException) {
+                        ensureActive()
+                    }
                     e.printStackTrace()
                 }
             }
