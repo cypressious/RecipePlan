@@ -32,3 +32,8 @@ actual fun getColorScheme(): ColorScheme {
         else -> LightColorScheme
     }
 }
+
+actual fun signOut(c: PlatformContext) {}
+actual fun shareRecipe(title: String, url: String?, c: PlatformContext) {}
+actual fun shareToBring(title: String, url: String, c: PlatformContext) {}
+actual suspend fun updateWidget(c: PlatformContext) {}

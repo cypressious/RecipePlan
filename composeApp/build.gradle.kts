@@ -28,7 +28,6 @@ kotlin {
     }
 
     jvm {
-        compilerOptions.freeCompilerArgs.add("-XXlenient-mode")
         compilerOptions.freeCompilerArgs.add("-Xindy-allow-annotated-lambdas=true")
     }
 
