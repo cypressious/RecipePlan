@@ -23,7 +23,7 @@ jobs:
         run: chmod +x gradlew
 
       - name: Build JVM
-        run: ./gradlew :composeApp:jvmJar
+        run: ./gradlew :desktopApp:jar
 
   build-android-debug:
     runs-on: ubuntu-latest
@@ -41,4 +41,4 @@ jobs:
         run: chmod +x gradlew
 
       - name: Build Android Debug
-        run: ./gradlew :composeApp:assembleDebug
+        run: ./gradlew :androidApp:assembleDebug

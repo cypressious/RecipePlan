@@ -32,10 +32,10 @@ jobs:
         run: |
           VERSION_CODE=$((GITHUB_RUN_NUMBER + 10))
           echo "Setting versionCode to $VERSION_CODE"
-          sed -i -E "s/versionCode = [0-9]+/versionCode = $VERSION_CODE/" composeApp/build.gradle.kts
+          sed -i -E "s/versionCode = [0-9]+/versionCode = $VERSION_CODE/" androidApp/build.gradle.kts
 
       - name: Build Android Release
-        run: ./gradlew :composeApp:bundleRelease
+        run: ./gradlew :androidApp:bundleRelease
         env:
           SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
@@ -46,6 +46,6 @@ jobs:
         with:
           serviceAccountJsonPlainText: ${{ secrets.SERVICE_ACCOUNT_JSON }}
           packageName: de.rakhman.cooking
-          releaseFiles: 'composeApp/build/outputs/bundle/release/composeApp-release.aab'
-          mappingFile: 'composeApp/build/outputs/mapping/release/mapping.txt'
+          releaseFiles: 'androidApp/build/outputs/bundle/release/androidApp-release.aab'
+          mappingFile: 'androidApp/build/outputs/mapping/release/mapping.txt'
           track: alpha

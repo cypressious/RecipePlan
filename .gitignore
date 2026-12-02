@@ -15,9 +15,9 @@ captures
 !*.xcodeproj/project.xcworkspace/
 !*.xcworkspace/contents.xcworkspacedata
 **/xcshareddata/WorkspaceSettings.xcsettings
-/composeApp/tokens/StoredCredential
+**/tokens/StoredCredential
 /recipe-keystore.jks
 composeApp/release
-/composeApp/src/jvmMain/resources/credentials.json
+/shared/src/jvmMain/resources/credentials.json
 /.idea/uiDesigner.xml
 /.idea/deviceManager.xml

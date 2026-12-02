@@ -23,8 +23,8 @@ Data is synced with Google Sheets and can be shared with other users.
 ### JVM
 
 - Create a Desktop OAuth 2.0 Client ID
-- Download the credentials.json and place it in `composeApp/src/jvmMain/resources/`
-- Open in IntelliJ IDEA and run `composeApp/src/jvmMain/kotlin/de/rakhman/cooking/main.kt` 
+- Download the credentials.json and place it in `shared/src/jvmMain/resources/`
+- Open in IntelliJ IDEA and run `desktopApp/src/main/kotlin/de/rakhman/cooking/main.kt`
 
 ### Android
 
@@ -33,7 +33,7 @@ Data is synced with Google Sheets and can be shared with other users.
 
 ## Code
 
-* `/composeApp` is for code that will be shared across your Compose Multiplatform applications.
+* `/shared` is for code that will be shared across your Compose Multiplatform applications.
   It contains several subfolders:
   - `commonMain` is for code that’s common for all targets.
   - Other folders are for Kotlin code that will be compiled for only the platform indicated in the folder name.
