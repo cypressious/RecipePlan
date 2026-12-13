@@ -41,6 +41,12 @@ Kotlin Multiplatform app with Compose Multiplatform. Only two targets: Android a
   If it fails, Instagram may have changed its markup; it is not necessarily a regression.
 - `NavigatorTest` is a headless Compose UI test (`androidx.compose.ui.test.v2.runComposeUiTest`). Use the same setup
   for other UI behavior instead of running the desktop app, which talks to the real Google Sheet.
+- Screenshot tests call `assertMatchesGolden(name)` (`jvmTest/.../ui/ScreenshotAssertions.kt`), which compares
+  with `shared/src/jvmTest/screenshots/<name>.png`. Record or update them with
+  `./gradlew :shared:jvmTest -PrecordScreenshots`, then look at the PNGs before committing. On a mismatch, the
+  actual image and a diff are in `shared/build/screenshot-failures/`. Fonts render differently per OS, and the
+  goldens are recorded on Windows. Use a fixed size, `Density(1f)`, a fixed locale, a seeded `Random` and semantics
+  actions instead of touch input, which leaves pressed states in the image.
 - `./gradlew :desktopApp:hotRun --auto` (IDE run config "Desktop (hot reload)") starts the desktop app with Compose Hot
   Reload, recompiling and reloading on save, including changes in `shared`. Without `--auto`, reloads are manual.
   The app talks to the real Google Sheet.

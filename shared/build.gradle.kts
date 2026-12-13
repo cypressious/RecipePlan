@@ -80,6 +80,22 @@ kotlin {
     }
 }
 
+tasks.named<Test>("jvmTest") {
+    // Golden images of the screenshot tests (assertMatchesGolden). -PrecordScreenshots records them instead.
+    val goldensDir = layout.projectDirectory.dir("src/jvmTest/screenshots")
+    val failuresDir = layout.buildDirectory.dir("screenshot-failures")
+    val recordScreenshots = providers.gradleProperty("recordScreenshots").map { it != "false" }.orElse(false)
+    inputs.files(goldensDir).withPropertyName("screenshotGoldens").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.property("recordScreenshots", recordScreenshots)
+    jvmArgumentProviders.add(CommandLineArgumentProvider {
+        listOf(
+            "-Dscreenshots.goldens=${goldensDir.asFile.absolutePath}",
+            "-Dscreenshots.failures=${failuresDir.get().asFile.absolutePath}",
+            "-Dscreenshots.record=${recordScreenshots.get()}",
+        )
+    })
+}
+
 sqldelight {
     databases {
         create("Database") {
