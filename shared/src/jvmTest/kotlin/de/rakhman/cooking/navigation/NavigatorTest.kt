@@ -76,6 +76,30 @@ class NavigatorTest {
     }
 
     @Test
+    fun leavingTabReturnsItToItsRoot() = runComposeUiTest {
+        setUp()
+        runOnIdle { navigator.navigate(Screen.Add(Tab.Plan)) }
+        runOnIdle { navigator.selectTab(Tab.Recipes) }
+
+        runOnIdle { navigator.selectTab(Tab.Plan) }
+        runOnIdle { assertEquals(Screen.Plan, navigator.currentScreen) }
+        onNodeWithText("Plan").assertExists()
+    }
+
+    @Test
+    fun backFromOtherTabRootDoesNotShowScreenLeftOpenOnPlan() = runComposeUiTest {
+        setUp()
+        runOnIdle { navigator.navigate(Screen.Add(Tab.Plan)) }
+        runOnIdle { navigator.selectTab(Tab.Recipes) }
+
+        runOnIdle { navigator.goBack() }
+        runOnIdle {
+            assertEquals(Tab.Plan, navigator.currentTab)
+            assertEquals(Screen.Plan, navigator.currentScreen)
+        }
+    }
+
+    @Test
     fun selectingCurrentTabReturnsToItsRoot() = runComposeUiTest {
         setUp()
         runOnIdle { navigator.navigate(Screen.Inspiration) }

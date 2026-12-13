@@ -19,8 +19,8 @@ val LocalNavigator = staticCompositionLocalOf<Navigator> { error("No Navigator p
 /**
  * Holds one back stack per [Tab]. The root of each back stack is the tab's screen.
  *
- * Every back stack keeps the state of its entries while another tab is shown, so e.g. the search on the recipes tab
- * survives switching to the plan tab and back.
+ * Leaving a tab returns it to its root screen, but the root keeps its state while another tab is shown, so e.g. the
+ * search on the recipes tab survives switching to the plan tab and back.
  */
 @Stable
 class Navigator internal constructor(
@@ -42,14 +42,14 @@ class Navigator internal constructor(
         if (currentBackStack.last() != screen) currentBackStack.add(screen)
     }
 
-    /** Shows [tab]. If it is already shown, returns to its root screen. */
+    /**
+     * Shows [tab]. The tab that was shown before returns to its root screen, so e.g. an Add screen doesn't
+     * reappear when the user comes back to that tab. If [tab] is already shown, it returns to its root screen.
+     */
     fun selectTab(tab: Tab) {
-        if (tab == currentTab) {
-            val backStack = currentBackStack
-            while (backStack.size > 1) backStack.removeAt(backStack.lastIndex)
-        } else {
-            currentTab = tab
-        }
+        val backStack = currentBackStack
+        while (backStack.size > 1) backStack.removeAt(backStack.lastIndex)
+        currentTab = tab
     }
 
     /** Pops the current back stack. At the root of a tab other than [Tab.Plan], goes back to [Tab.Plan]. */

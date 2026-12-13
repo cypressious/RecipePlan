@@ -81,8 +81,9 @@ uses them:
   `drive`.
 - Navigation uses **Navigation 3** (`org.jetbrains.androidx.navigation3`), in `navigation/`:
     - Destinations are the `@Serializable` sealed `Screen` keys. Keys hold IDs, not objects (e.g. `Add.editingRecipeId`).
-    - `Navigator` keeps one back stack per bottom-bar `Tab`, so each tab keeps its state. The Plan stack is always shown
-      below the current one. In composables, get it from `LocalNavigator.current` and call `navigate`, `selectTab` or
+    - `Navigator` keeps one back stack per bottom-bar `Tab`, so each tab's root screen keeps its state. Leaving a tab
+      returns it to its root, so screens like Add don't reappear later. The Plan stack is always shown below the
+      current one. In composables, get it from `LocalNavigator.current` and call `navigate`, `selectTab` or
       `goBack`. Use `rememberSaveable` for screen state that should survive navigating away and back.
     - Code outside the UI sets the `NavigationRequest` state instead; `App` performs it.
     - `androidApp` doesn't depend on Navigation 3 and can't reference `Screen`. Add a helper in `shared` instead
