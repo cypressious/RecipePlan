@@ -79,6 +79,9 @@ uses them:
     - Code outside the UI sets the `NavigationRequest` state instead; `App` performs it.
     - `androidApp` doesn't depend on Navigation 3 and can't reference `Screen`. Add a helper in `shared` instead
       (e.g. `States.requestAddSharedText`).
+- Swipeable items in a scrolling list use `ListItemSwipeToDismissBox` (`ui/RecipesScreen.kt`), not a plain
+  `SwipeToDismissBox`. Compose chooses swipe or scroll from the first touch slop of movement, so a drag that starts
+  flat swipes the item. The wrapper triples the swipe's touch slop via `LocalViewConfiguration`.
 - UI strings live in `shared/src/commonMain/composeResources/values/strings.xml` **and** `values-de/strings.xml`.
   Always add both English and German.
 

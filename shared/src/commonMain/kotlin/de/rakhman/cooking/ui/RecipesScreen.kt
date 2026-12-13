@@ -208,13 +208,11 @@ private fun Recipes(state: RecipesState.Success) {
 
 @Composable
 private fun LazyItemScope.SwipeableRecipeItem(recipe: RecipeDto) {
-    val dismissState = rememberSwipeToDismissBoxState()
+    val dismissState = rememberSwipeToDismissBoxState(positionalThreshold = { totalDistance -> totalDistance * 0.4f })
     val scope = rememberEvasCoroutineScope()
 
-    SwipeToDismissBox(
+    ListItemSwipeToDismissBox(
         state = dismissState,
-        enableDismissFromStartToEnd = true,
-        enableDismissFromEndToStart = true,
         backgroundContent = {
             Icon(
                 imageVector = if (dismissState.dismissDirection == StartToEnd) Icons.Filled.DateRange else Icons.Filled.ShoppingCart,
@@ -251,6 +249,39 @@ private fun LazyItemScope.SwipeableRecipeItem(recipe: RecipeDto) {
         )
     }
 }
+
+/**
+ * A [SwipeToDismissBox] for items of a vertically scrolling list.
+ *
+ * Compose decides between swiping and scrolling after the first few dp of movement. A drag that starts out flat and
+ * then turns steep would swipe the item. Here the swipe needs [SWIPE_SLOP_FACTOR] times the normal touch slop
+ * horizontally, while the list still starts scrolling after the normal touch slop vertically. So only a clearly
+ * horizontal drag swipes the item.
+ */
+@Composable
+internal fun ListItemSwipeToDismissBox(
+    state: SwipeToDismissBoxState,
+    backgroundContent: @Composable RowScope.() -> Unit,
+    onDismiss: (SwipeToDismissBoxValue) -> Unit,
+    content: @Composable RowScope.() -> Unit,
+) {
+    val viewConfiguration = LocalViewConfiguration.current
+    val swipeViewConfiguration = remember(viewConfiguration) {
+        object : ViewConfiguration by viewConfiguration {
+            override val touchSlop: Float = viewConfiguration.touchSlop * SWIPE_SLOP_FACTOR
+        }
+    }
+    CompositionLocalProvider(LocalViewConfiguration provides swipeViewConfiguration) {
+        SwipeToDismissBox(state = state, backgroundContent = backgroundContent, onDismiss = onDismiss) {
+            // Clicks and other gestures inside the item keep the normal touch slop.
+            CompositionLocalProvider(LocalViewConfiguration provides viewConfiguration) {
+                content()
+            }
+        }
+    }
+}
+
+private const val SWIPE_SLOP_FACTOR = 3f
 
 private fun RecipeDto.matchesFilter(filter: String): Boolean =
     title.contains(filter, ignoreCase = true) ||
