@@ -1,0 +1,102 @@
+# AGENTS.md
+
+Notes for coding agents working on Recipe Plan. See `README.md` for the user-facing overview and setup.
+
+**Keep this file up to date.** When you learn something that would have saved you time, update this file as part of
+your change. Examples: a non-obvious build or environment problem and its fix, a gotcha in an API or library, or a
+convention the user corrected you on. Keep entries short, put them in the matching section, and remove notes that
+are no longer true.
+
+## Read this first
+
+- **Every push to `main` publishes the Android app to Google Play's alpha track**
+  (`.github/workflows/publish-android.yml`).
+  Work on a branch and don't push to `main` unless asked.
+- `settings.gradle.kts` sometimes has `include(":androidApp")` commented out locally to speed up desktop runs.
+  Don't commit that.
+- Never commit `shared/src/jvmMain/resources/credentials.json`, `**/tokens/StoredCredential`, `recipe-keystore.jks`
+  or `local.properties` (all gitignored).
+
+## Project layout
+
+Kotlin Multiplatform app with Compose Multiplatform. Only two targets: Android and JVM desktop.
+
+- `shared/` holds almost all code: UI, state, Google Sheets/Drive backend and the SqlDelight cache.
+    - `commonMain` may use JVM-only libraries and `java.*` APIs (google-api-client, `Dispatchers.IO`,
+      `HttpURLConnection`), because both targets are JVM.
+    - `androidMain` has the Google auth (`Authz.kt`), the Glance home-screen widget and the WorkManager daily background
+      sync.
+    - `jvmMain` has the desktop OAuth flow (`backend/SheetsQuickstart.kt`).
+    - `jvmTest` holds the only tests.
+- `androidApp/` holds `MainActivity`: authz, the Android share intent (`ACTION_SEND` → Add screen) and a reload every 30
+  s.
+- `desktopApp/` holds `main.kt`. Its SQLite DB is **in-memory**. Set the spreadsheet ID with the `SHEET` env var or the
+  Settings screen.
+
+## Build and test
+
+- `./gradlew :shared:jvmTest` runs the tests. `InstagramExtractorNetworkTest` hits the real Instagram website.
+  If it fails, Instagram may have changed its markup; it is not necessarily a regression.
+- `./gradlew :desktopApp:jar :androidApp:assembleDebug` matches what CI (`build.yml`) runs. CI does **not** run tests.
+- The Android build needs a full JDK 17 (with `jlink`). If `JAVA_HOME` points to IntelliJ's bundled JBR, the
+  `JdkImageTransform` step fails with "jlink executable … does not exist". Run with a regular JDK instead, e.g.
+  `JAVA_HOME=~/.jdks/temurin-17.x ./gradlew …`.
+- `org.gradle.isolated-projects=true` is set, and the configuration cache is on. Build-script changes must stay
+  compatible
+  with both. Don't disable them as a workaround.
+- Renovate manages dependency versions in `gradle/libs.versions.toml`. Keep the Google API service libraries
+  (`google-api-services-sheets`, `-drive`) on the same client version suffix as `googleApiClient` (e.g. `-2.9.3`).
+
+## Kotlin language settings
+
+These are set in `shared/build.gradle.kts` and `desktopApp/build.gradle.kts`, with `progressiveMode`. Write code that
+uses them:
+
+- `-Xname-based-destructuring=complete`: positional destructuring uses square brackets,
+  `val [plan, shop] = pair` or `for ([key, value] in map)`. Parentheses mean name-based destructuring.
+- `-Xcontext-sensitive-resolution`: enum/sealed entries resolve without their qualifier where the type is known,
+  e.g. `Plan` instead of `ScreenState.Plan`, or `Done` for `ImeAction.Done`.
+- Context parameters (`context(c: RecipeContext)`) and companion blocks (`companion { … }`) are in use.
+
+## Architecture
+
+- State and events use **evas** (`io.sellmair.evas`). The UI emits events (`events/Events.kt`) with
+  `EvasLaunching { … emitAsync() }`.
+  `launchRecipesState` in `states/RecipesState.kt` collects them, updates `RecipesState` optimistically, writes to
+  Google Sheets and then calls `syncWithSheets()`.
+- To react to an event in a composable, use `collectEventsComposable<T>` (`ui/uiUtils.kt`). To show a snackbar, emit
+  `NotificationEvent`. On Android, `ErrorEvent` shows a toast; on desktop it only prints.
+- Google services are passed around as `Deferred<GoogleServices>` (`backend/Sheets.kt`), which holds both `sheets` and
+  `drive`.
+- UI strings live in `shared/src/commonMain/composeResources/values/strings.xml` **and** `values-de/strings.xml`.
+  Always add both English and German.
+
+### Google Sheet data model (`repositories/SheetsRepository.kt`)
+
+- In the sheet `Rezepte`, one row is one recipe, and the **recipe ID is the 1-based row number**.
+    - Columns: A title, B URL, C `deleted` marker (rows are soft-deleted, never removed), D cooked counter,
+      E tags separated by `;`.
+- In the sheet `Plan`, `A1` holds the comma-separated recipe IDs on the plan, and `A2` holds those on the shopping list.
+
+### Google auth and scopes
+
+- The scopes are defined once in `GOOGLE_SCOPES` (`backend/Sheets.kt`): `spreadsheets`, `drive.file` and
+  `drive.metadata.readonly`. `drive.metadata.readonly` is a restricted scope; it is needed to read the Sheet's
+  sharing settings.
+- A new scope or API also has to be enabled in the Google Cloud project, and the scope added to the OAuth consent
+  screen.
+  Otherwise calls fail with `403 SERVICE_DISABLED` / `accessNotConfigured`. That is the user's action in the Cloud
+  Console.
+- On desktop, the stored token is keyed by a hash of the scope set, so changing scopes forces a new browser consent.
+  On Android, the authorization flow asks for consent again by itself.
+
+## Instagram → Google Doc (`backend/InstagramExtractor.kt`, `backend/GoogleDocsExporter.kt`)
+
+- Instagram serves normal browsers only a JS shell without the caption. With the link-preview User-Agent
+  `facebookexternalhit/1.1`, the full caption is in `og:description`/`description`/`og:title`, wrapped in boilerplate
+  like `62K likes, 443 comments - user on DATE: "…".`
+- Post pages also embed **captions of the author's other posts** in JSON. Sources are therefore tried by priority
+  (meta → JSON-LD → embedded JSON filtered by shortcode → embed-page DOM) instead of picking the longest candidate
+  overall.
+- The Doc is created by uploading HTML with mime type `application/vnd.google-apps.document`; Drive converts it, so
+  the Docs API is not needed. Its permissions are then copied from the spreadsheet.
