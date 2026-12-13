@@ -1,7 +1,7 @@
 # The environment of the screenshot tests, locally as well as on CI (./gradlew :shared:screenshotTest).
 # Its fonts and libraries determine how text renders, so the golden images are only valid for this image. Changing it,
 # e.g. by updating the base image, may require recording them again.
-FROM eclipse-temurin:17-jdk@sha256:1d0ac6d98a063ae0e3971141faa815077dbf7a76aff7759fd1123d7256307ca9
+FROM eclipse-temurin:25-jdk@sha256:a3004be8af9de358fb952d3535a3c3475d16d32430b9dff29f91a6fb8f9c8677
 
 # libgl1: Skia, which Compose renders with, links against OpenGL even when rendering offscreen.
 # fonts-dejavu-core: the only font, so that the text always renders with the same one.
