@@ -47,7 +47,7 @@ Kotlin Multiplatform app with Compose Multiplatform. Only two targets: Android a
   actual image and a diff are in `shared/build/screenshot-failures/`. Fonts render differently per OS, and the
   goldens are recorded on Windows. Use a fixed size, `Density(1f)`, a fixed locale, a seeded `LocalRandom` and
   semantics actions instead of touch input, which leaves pressed states in the image. `AppScreenshotTest` covers
-  every screen of the whole app; add a test there for a new screen.
+  every screen of the whole app in English and German; add a test there for a new screen.
 - `./gradlew :desktopApp:hotRun --auto` (IDE run config "Desktop (hot reload)") starts the desktop app with Compose Hot
   Reload, recompiling and reloading on save, including changes in `shared`. Without `--auto`, reloads are manual.
   The app talks to the real Google Sheet.

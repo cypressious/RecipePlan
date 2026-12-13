@@ -33,7 +33,7 @@ sealed interface Screen : NavKey {
      */
     @Serializable
     data class Add(val target: Tab, val editingRecipeId: Long? = null, val initialData: String? = null) : Screen {
-        override val title get() = Res.string.add_recipe
+        override val title get() = if (editingRecipeId == null) Res.string.add_recipe else Res.string.edit_recipe
     }
 
     @Serializable

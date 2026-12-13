@@ -19,7 +19,8 @@
     <string name="recipes">Rezepte</string>
     <string name="plan">Plan</string>
     <string name="shop">Einkaufen</string>
-    <string name="add_recipe">Rezept Hinzufügen</string>
+    <string name="add_recipe">Rezept hinzufügen</string>
+    <string name="edit_recipe">Rezept bearbeiten</string>
     <string name="settings">Einstellungen</string>
     <string name="title">Titel</string>
     <string name="update">Aktualisieren</string>
@@ -41,7 +42,10 @@
     <string name="inspiration">Inspiration</string>
     <string name="next">Weiter</string>
     <string name="added">Hinzugefügt</string>
-    <string name="cooked_times">%1$d mal gekocht</string>
+    <plurals name="cooked_times">
+        <item quantity="one">Einmal gekocht</item>
+        <item quantity="other">%1$d mal gekocht</item>
+    </plurals>
     <string name="sort">Sortierung</string>
     <string name="new_tag">Neuer Tag...</string>
     <string name="tags">Tags</string>

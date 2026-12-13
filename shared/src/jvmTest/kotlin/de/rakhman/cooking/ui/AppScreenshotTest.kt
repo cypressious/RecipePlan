@@ -20,17 +20,25 @@ import de.rakhman.cooking.states.SettingsState
 import io.sellmair.evas.Events
 import io.sellmair.evas.States
 import io.sellmair.evas.compose.installEvas
+import kotlinx.coroutines.runBlocking
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.getString
+import recipeplan.shared.generated.resources.*
 import java.util.*
 import kotlin.random.Random
 import kotlin.test.Test
 
+class EnglishAppScreenshotTest : AppScreenshotTest(Locale.US)
+
+class GermanAppScreenshotTest : AppScreenshotTest(Locale.GERMANY)
+
 /**
- * Screenshots of every screen of the whole app, including the top and bottom bars.
+ * Screenshots of every screen of the whole app in [locale], including the top and bottom bars.
  *
  * Navigation uses semantics actions instead of touch input, which would leave pressed or hovered items in the
  * screenshots.
  */
-class AppScreenshotTest {
+abstract class AppScreenshotTest(private val locale: Locale) {
     private val recipes = listOf(
         RecipeDto.create(1, "Spaghetti Carbonara", "https://example.com/carbonara", 5, setOf("Pasta", "Quick")),
         RecipeDto.create(2, "Chicken Curry", null, 2, setOf("Curry")),
@@ -43,8 +51,8 @@ class AppScreenshotTest {
     )
 
     private fun ComposeUiTest.setUpApp(): States {
-        // The UI strings are the English ones.
-        Locale.setDefault(Locale.US)
+        // Compose resources use the default locale, for the UI as well as for getString.
+        Locale.setDefault(locale)
         val states = States()
         states.setState(RecipesState, RecipesState.Success(recipes, plan = listOf(1, 2, 3), shop = listOf(4, 5)))
         states.setState(SettingsState, SettingsState("1AbCdEfGhIjKlMnOpQrStUvWxYz"))
@@ -61,12 +69,14 @@ class AppScreenshotTest {
         return states
     }
 
+    private fun string(resource: StringResource) = runBlocking { getString(resource) }
+
     private fun ComposeUiTest.click(matcher: SemanticsMatcher) {
         onNode(matcher and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
     }
 
     private fun ComposeUiTest.assertAppMatchesGolden(name: String) {
-        onNodeWithTag("app").assertMatchesGolden("app-$name")
+        onNodeWithTag("app").assertMatchesGolden("app-${locale.language}-$name")
     }
 
     @Test
@@ -78,21 +88,21 @@ class AppScreenshotTest {
     @Test
     fun shop() = runComposeUiTest {
         setUpApp()
-        click(hasText("Shopping"))
+        click(hasText(string(Res.string.shop)))
         assertAppMatchesGolden("shop")
     }
 
     @Test
     fun recipes() = runComposeUiTest {
         setUpApp()
-        click(hasText("Recipes"))
+        click(hasText(string(Res.string.recipes)))
         assertAppMatchesGolden("recipes")
     }
 
     @Test
     fun add() = runComposeUiTest {
         setUpApp()
-        click(hasContentDescription("Add Recipe"))
+        click(hasContentDescription(string(Res.string.add_recipe)))
         assertAppMatchesGolden("add")
     }
 
@@ -106,14 +116,14 @@ class AppScreenshotTest {
     @Test
     fun settings() = runComposeUiTest {
         setUpApp()
-        click(hasContentDescription("Settings"))
+        click(hasContentDescription(string(Res.string.settings)))
         assertAppMatchesGolden("settings")
     }
 
     @Test
     fun inspiration() = runComposeUiTest {
         setUpApp()
-        click(hasContentDescription("Inspiration"))
+        click(hasContentDescription(string(Res.string.inspiration)))
         assertAppMatchesGolden("inspiration")
     }
 }

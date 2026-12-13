@@ -21,6 +21,7 @@
     <string name="plan">Plan</string>
     <string name="shop">Shopping</string>
     <string name="add_recipe">Add Recipe</string>
+    <string name="edit_recipe">Edit Recipe</string>
     <string name="settings">Settings</string>
     <string name="title">Title</string>
     <string name="update">Update</string>
@@ -42,7 +43,10 @@
     <string name="inspiration">Inspiration</string>
     <string name="next">Next</string>
     <string name="added">Added</string>
-    <string name="cooked_times">Cooked %1$d times</string>
+    <plurals name="cooked_times">
+        <item quantity="one">Cooked once</item>
+        <item quantity="other">Cooked %1$d times</item>
+    </plurals>
     <string name="sort">Sort</string>
     <string name="new_tag">New tag...</string>
     <string name="tags">Tags</string>

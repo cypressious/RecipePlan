@@ -16,7 +16,7 @@ import androidx.compose.ui.unit.*
 import de.rakhman.cooking.getContext
 import de.rakhman.cooking.openUrl
 import de.rakhman.cooking.states.RecipeDto
-import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.resources.pluralStringResource
 import recipeplan.shared.generated.resources.*
 
 @Composable
@@ -50,7 +50,7 @@ fun RecipeItem(
                 ) {
                     if (recipe.counter > 0) {
                         Text(
-                            text = stringResource(Res.string.cooked_times, recipe.counter),
+                            text = pluralStringResource(Res.plurals.cooked_times, recipe.counter.toInt(), recipe.counter),
                             fontSize = 14.sp,
                             color = MaterialTheme.colorScheme.tertiary,
                         )
