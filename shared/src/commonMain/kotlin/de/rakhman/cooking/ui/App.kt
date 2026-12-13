@@ -58,10 +58,10 @@ fun App() {
         val snackbarHostState = remember { SnackbarHostState() }
         var recipeToBeDeleted by remember { mutableStateOf<RecipeDto?>(null) }
 
-        collectEventsComposable<NotificationEvent> {
+        CollectEvents<NotificationEvent> {
             snackbarHostState.showSnackbar(it.message)
         }
-        collectEventsComposable<DeleteRequestEvent> {
+        CollectEvents<DeleteRequestEvent> {
             recipeToBeDeleted = it.recipe
         }
 

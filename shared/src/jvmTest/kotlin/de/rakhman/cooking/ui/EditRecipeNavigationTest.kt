@@ -1,16 +1,15 @@
 package de.rakhman.cooking.ui
 
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.test.v2.*
 import de.rakhman.cooking.states.RecipeDto
 import de.rakhman.cooking.states.RecipesState
 import io.sellmair.evas.Events
 import io.sellmair.evas.States
 import io.sellmair.evas.compose.installEvas
-import java.util.Locale
+import java.util.*
 import kotlin.test.Test
 
-@OptIn(ExperimentalTestApi::class)
 class EditRecipeNavigationTest {
     private fun ComposeUiTest.setUpAppWithFilteredRecipes() {
         // The UI strings below are the English ones.
@@ -20,8 +19,8 @@ class EditRecipeNavigationTest {
             RecipesState,
             RecipesState.Success(
                 recipes = listOf(
-                    RecipeDto.create(1, "Pasta", null, 0, emptySet<String>()),
-                    RecipeDto.create(2, "Pizza", null, 0, emptySet<String>()),
+                    RecipeDto.create(1, "Pasta", null, 0, emptySet()),
+                    RecipeDto.create(2, "Pizza", null, 0, emptySet()),
                 ),
                 plan = emptyList(),
                 shop = emptyList(),

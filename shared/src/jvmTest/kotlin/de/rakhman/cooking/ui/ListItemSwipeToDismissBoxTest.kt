@@ -1,19 +1,20 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
-
 package de.rakhman.cooking.ui
 
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.*
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.platform.LocalViewConfiguration
-import androidx.compose.ui.platform.testTag
+import androidx.compose.material3.SwipeToDismissBoxState
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberSwipeToDismissBoxState
+import androidx.compose.ui.*
+import androidx.compose.ui.geometry.*
+import androidx.compose.ui.platform.*
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.v2.runComposeUiTest
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.test.v2.*
+import androidx.compose.ui.unit.*
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin

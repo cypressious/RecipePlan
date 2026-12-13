@@ -35,6 +35,8 @@ fun isInstagramUrl(url: String): Boolean = parseInstagramUrl(url) != null
 fun canonicalInstagramUrl(url: String): String? =
     parseInstagramUrl(url)?.let { [kind, code] -> "https://www.instagram.com/$kind/$code/" }
 
+// The exact User-Agent of Facebook's link preview crawler, so the http URL is intentional.
+@Suppress("HttpUrlsUsage")
 private const val USER_AGENT_LINK_PREVIEW = "facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)"
 private const val USER_AGENT_BROWSER =
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"

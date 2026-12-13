@@ -26,7 +26,7 @@ suspend fun syncInBackground() {
             sheets = SheetsRepository(buildGoogleServices(authz.toCredentials()).sheets, spreadSheetsId),
             platformContext = context
         )
-        with(recipeContext) {
+        context(recipeContext) {
             syncWithSheets()
         }
     }

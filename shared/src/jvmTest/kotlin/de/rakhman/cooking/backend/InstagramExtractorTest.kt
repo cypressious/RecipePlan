@@ -45,6 +45,7 @@ class InstagramExtractorNetworkTest {
 
 class InstagramExtractorTest {
     @Test
+    @Suppress("HttpUrlsUsage") // http links must be recognized too
     fun shortcodes() {
         assertEquals("DFOIm9cCMmk", instagramShortcode("https://www.instagram.com/reel/DFOIm9cCMmk/?igsh=MTMy=="))
         assertEquals("C5-swt9CX5h", instagramShortcode("https://www.instagram.com/reel/C5-swt9CX5h/?igsh=cTll)"))

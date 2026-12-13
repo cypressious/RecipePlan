@@ -26,6 +26,8 @@ Kotlin Multiplatform app with Compose Multiplatform. Only two targets: Android a
       `HttpURLConnection`), because both targets are JVM.
     - `androidMain` has the Google auth (`Authz.kt`), the Glance home-screen widget and the WorkManager daily background
       sync.
+      Don't change the name or package of `DailyReloadWorker`: WorkManager persists its fully qualified class name, and the
+      periodic work is enqueued with `KEEP`, so existing installs would keep a request for a class that no longer exists.
     - `jvmMain` has the desktop OAuth flow (`backend/SheetsQuickstart.kt`).
     - `jvmTest` holds the only tests.
 - `androidApp/` holds `MainActivity`: authz, the Android share intent (`ACTION_SEND` → Add screen) and a reload every 30
@@ -51,6 +53,10 @@ Kotlin Multiplatform app with Compose Multiplatform. Only two targets: Android a
   with both. Don't disable them as a workaround.
 - Renovate manages dependency versions in `gradle/libs.versions.toml`. Keep the Google API service libraries
   (`google-api-services-sheets`, `-drive`) on the same client version suffix as `googleApiClient` (e.g. `-2.9.3`).
+- Always fix the IDE inspections in the code you change: run the IDE's `lint_files` on every changed file before
+  finishing, and fix the warnings, weak warnings included. Suppress one with `@Suppress` and a short comment only when
+  the flagged code is intentional. After a dependency change, the IDE reports unresolved references until the Gradle
+  project is synced; trust the Gradle compile.
 
 ## Kotlin language settings
 
@@ -70,7 +76,7 @@ uses them:
   `EvasLaunching { … emitAsync() }`.
   `launchRecipesState` in `states/RecipesState.kt` collects them, updates `RecipesState` optimistically, writes to
   Google Sheets and then calls `syncWithSheets()`.
-- To react to an event in a composable, use `collectEventsComposable<T>` (`ui/uiUtils.kt`). To show a snackbar, emit
+- To react to an event in a composable, use `CollectEvents<T>` (`ui/uiUtils.kt`). To show a snackbar, emit
   `NotificationEvent`. On Android, `ErrorEvent` shows a toast; on desktop it only prints.
 - Google services are passed around as `Deferred<GoogleServices>` (`backend/Sheets.kt`), which holds both `sheets` and
   `drive`.

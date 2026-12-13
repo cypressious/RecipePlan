@@ -22,7 +22,7 @@ class DailyReloadWorker(
         Log.d(TAG, "Starting daily background reload")
 
         try {
-            with(context) {
+            context(context) {
                 syncInBackground()
             }
             Log.d(TAG, "Daily background reload completed successfully")

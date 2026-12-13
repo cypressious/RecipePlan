@@ -64,19 +64,20 @@ android {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
+}
 
-    kotlin {
-        compilerOptions {
-            jvmTarget.set(JvmTarget.JVM_11)
-            freeCompilerArgs.add("-Xrender-internal-diagnostic-names")
-            freeCompilerArgs.add("-Xcontext-sensitive-resolution")
-            freeCompilerArgs.add("-Xname-based-destructuring=complete")
-            freeCompilerArgs.add("-Xexpect-actual-classes")
-            freeCompilerArgs.add("-Xcompanion-blocks")
-            progressiveMode = true
-        }
+kotlin {
+    compilerOptions {
+        jvmTarget.set(JvmTarget.JVM_11)
+        freeCompilerArgs.add("-Xrender-internal-diagnostic-names")
+        freeCompilerArgs.add("-Xcontext-sensitive-resolution")
+        freeCompilerArgs.add("-Xname-based-destructuring=complete")
+        freeCompilerArgs.add("-Xexpect-actual-classes")
+        freeCompilerArgs.add("-Xcompanion-blocks")
+        progressiveMode = true
     }
 }
+
 
 dependencies {
     implementation(projects.shared)

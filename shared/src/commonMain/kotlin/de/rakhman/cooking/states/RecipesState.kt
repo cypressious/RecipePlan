@@ -45,7 +45,7 @@ class RecipeDto private constructor(
     val tags: Set<String>,
 ) {
     init {
-        require(url == null || !url.isEmpty()) { "URL must be null or non-empty" }
+        require(url == null || url.isNotEmpty()) { "URL must be null or non-empty" }
         require(tags.none { it.isBlank() }) { "Tags must not contain blank items" }
     }
 
@@ -135,7 +135,7 @@ fun CoroutineScope.launchRecipesState(
             val spreadSheetsId = it?.spreadSheetsId
             if (!spreadSheetsId.isNullOrBlank()) {
                 coroutineScope {
-                    with(RecipeContext(
+                    context(RecipeContext(
                         database = databaseRepository,
                         sheets = SheetsRepository(services.await().sheets, spreadSheetsId),
                         platformContext = platformContext
@@ -164,9 +164,9 @@ private suspend fun convertInstagramToDoc(event: ConvertInstagramToDocEvent, ser
         val spreadSheetsId = SettingsState.value()?.spreadSheetsId
         val sharingFailed = if (spreadSheetsId != null) {
             try {
-                val result = copyPermissions(drive, spreadSheetsId, doc.id)
-                result.failures.forEach { it.printStackTrace() }
-                result.failures.isNotEmpty()
+                val failures = copyPermissions(drive, spreadSheetsId, doc.id)
+                failures.forEach { it.printStackTrace() }
+                failures.isNotEmpty()
             } catch (e: Exception) {
                 e.printStackTrace()
                 true

@@ -72,7 +72,7 @@ private fun Recipes(state: RecipesState.Success) {
     // Saveable, so that they survive navigating to another screen and back.
     var filter by rememberSaveable { mutableStateOf("") }
     var sort by rememberSaveable { mutableStateOf(SortOrder.Name) }
-    var tagsToShow by rememberSaveable(stateSaver = tagsSaver) { mutableStateOf(emptySet<String>()) }
+    var tagsToShow by rememberSaveable(stateSaver = tagsSaver) { mutableStateOf(emptySet()) }
 
     Row(
         modifier = Modifier.fillMaxWidth().padding(12.dp, 4.dp, 12.dp, 4.dp),
@@ -107,7 +107,7 @@ private fun Recipes(state: RecipesState.Success) {
             ),
         )
 
-        collectEventsComposable<ChangeScreenEvent> { event ->
+        CollectEvents<ChangeScreenEvent> { event ->
             if (event.tab == Tab.Recipes) {
                 focusRequester.requestFocus()
                 keyboardController?.show()

@@ -12,6 +12,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.*
 import androidx.compose.ui.graphics.*
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.*
 import de.rakhman.cooking.events.ReloadEvent
 import de.rakhman.cooking.navigation.LocalNavigator
@@ -26,7 +27,6 @@ import io.sellmair.evas.compose.installEvas
 import io.sellmair.evas.emit
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
-import androidx.compose.ui.tooling.preview.Preview
 import recipeplan.shared.generated.resources.*
 
 @Composable
@@ -39,7 +39,6 @@ fun MyTopBarPreview() {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MyTopBar() {
     val navigator = LocalNavigator.current

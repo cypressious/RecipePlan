@@ -9,8 +9,6 @@ private const val MIME_TYPE_GOOGLE_DOC = "application/vnd.google-apps.document"
 
 class CreatedDoc(val id: String, val url: String)
 
-class SharingResult(val copied: Int, val failures: List<Exception>)
-
 /**
  * Creates a Google Doc containing a link to [sourceUrl] followed by [text].
  * The content is uploaded as HTML and converted to a Google Doc by Drive.
@@ -47,8 +45,9 @@ fun createGoogleDoc(drive: Drive, title: String, text: String, sourceUrl: String
 /**
  * Shares [toFileId] with everybody [fromFileId] is shared with, using the same roles.
  * Ownership can't be transferred, so owners become writers. The current user is skipped as they own the new file.
+ * Returns the errors of the permissions that could not be copied.
  */
-fun copyPermissions(drive: Drive, fromFileId: String, toFileId: String): SharingResult {
+fun copyPermissions(drive: Drive, fromFileId: String, toFileId: String): List<Exception> {
     val ownEmail = drive.about().get().setFields("user(emailAddress)").execute().user?.emailAddress
 
     val permissions = buildList {
@@ -64,7 +63,6 @@ fun copyPermissions(drive: Drive, fromFileId: String, toFileId: String): Sharing
         } while (pageToken != null)
     }
 
-    var copied = 0
     val failures = mutableListOf<Exception>()
     for (permission in permissions) {
         if (permission.deleted == true) continue
@@ -89,12 +87,11 @@ fun copyPermissions(drive: Drive, fromFileId: String, toFileId: String): Sharing
                 .setSupportsAllDrives(true)
                 .apply { if (isUserOrGroup) sendNotificationEmail = false }
                 .execute()
-            copied++
         } catch (e: Exception) {
             failures += e
         }
     }
-    return SharingResult(copied, failures)
+    return failures
 }
 
 private fun escapeHtml(text: String): String = buildString(text.length) {

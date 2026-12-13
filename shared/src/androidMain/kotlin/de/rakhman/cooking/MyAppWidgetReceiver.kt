@@ -106,9 +106,9 @@ class MyAppWidget : GlanceAppWidget() {
                     count = recipes.size,
                     itemId = { recipes[it].id }
                 ) { i ->
-                    val recipe = recipes[i]
+                    val (title, url) = recipes[i]
                     var modifier: GlanceModifier = GlanceModifier
-                    recipe.url?.let { url ->
+                    if (url != null) {
                         modifier = modifier.clickable(actionStartActivity(intent = url.toUrlIntent()))
                     }
                     Row(modifier = modifier) {
@@ -116,11 +116,11 @@ class MyAppWidget : GlanceAppWidget() {
                             modifier = GlanceModifier.fillMaxWidth().padding(16.dp, 6.dp),
                         ) {
                             Text(
-                                text = recipe.title,
+                                text = title,
                                 modifier = GlanceModifier.padding(bottom = 6.dp),
                                 style = TextStyle(fontSize = 16.sp, color = GlanceTheme.colors.onBackground)
                             )
-                            recipe.url?.let { url ->
+                            if (url != null) {
                                 Text(
                                     text = url,
                                     maxLines = 1,
@@ -137,7 +137,7 @@ class MyAppWidget : GlanceAppWidget() {
 
 class RefreshAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-        with(context) {
+        context(context) {
             coroutineScope {
                 syncInBackground()
             }

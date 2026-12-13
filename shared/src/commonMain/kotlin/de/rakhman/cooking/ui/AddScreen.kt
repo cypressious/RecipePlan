@@ -82,8 +82,8 @@ private fun AddForm(modifier: Modifier, initialTarget: Tab, editingRecipe: Recip
         }
         // The Instagram URL that is currently being converted to a Google Doc, if any.
         var convertingUrl by remember { mutableStateOf<String?>(null) }
-        collectEventsComposable<InstagramConvertedEvent> { event ->
-            if (event.instagramUrl != convertingUrl) return@collectEventsComposable
+        CollectEvents<InstagramConvertedEvent> { event ->
+            if (event.instagramUrl != convertingUrl) return@CollectEvents
             convertingUrl = null
             // Only apply the result if the user didn't change the URL in the meantime.
             if (event.docUrl != null && event.instagramUrl == url) {
