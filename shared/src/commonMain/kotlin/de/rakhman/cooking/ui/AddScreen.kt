@@ -28,7 +28,8 @@ import de.rakhman.cooking.events.NotificationEvent
 import de.rakhman.cooking.events.UpdateEvent
 import de.rakhman.cooking.states.RecipeDto
 import de.rakhman.cooking.states.RecipesState
-import de.rakhman.cooking.states.ScreenState
+import de.rakhman.cooking.navigation.LocalNavigator
+import de.rakhman.cooking.navigation.Tab
 import io.sellmair.evas.compose.EvasLaunching
 import io.sellmair.evas.compose.composeValue
 import io.sellmair.evas.emitAsync
@@ -43,12 +44,33 @@ import recipeplan.shared.generated.resources.*
 private val urlRegex =
     Regex("""https?://(www\.)?[-a-zA-Z0-9@:%._+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b([-a-zA-Z0-9()@:%_+.~#?&/=]*)""")
 
-val allTargets = listOf(ScreenState.Plan, ScreenState.Shop, ScreenState.Recipes)
+@Composable
+fun AddScreen(modifier: Modifier, target: Tab, editingRecipeId: Long?, initialData: String?) {
+    if (editingRecipeId == null) {
+        AddForm(modifier, target, null, initialData)
+        return
+    }
+
+    val recipesState = RecipesState.composeValue()
+    val editingRecipe = (recipesState as? Success)?.byId?.get(editingRecipeId)
+    when {
+        editingRecipe != null -> AddForm(modifier, target, editingRecipe, initialData)
+        // E.g. after the back stack was restored on app start.
+        recipesState is Loading -> Box(modifier.fillMaxSize(), contentAlignment = Center) {
+            CircularProgressIndicator()
+        }
+        // The recipe was deleted in the meantime.
+        else -> {
+            val navigator = LocalNavigator.current
+            LaunchedEffect(Unit) { navigator.goBack() }
+        }
+    }
+}
 
 @Composable
-fun AddScreen(modifier: Modifier, editingRecipe: RecipeDto?, initialData: String?) {
-    val composeValue = ScreenState.composeValue()
-    var target by remember { mutableStateOf((composeValue as? Add)?.target ?: ScreenState.Recipes) }
+private fun AddForm(modifier: Modifier, initialTarget: Tab, editingRecipe: RecipeDto?, initialData: String?) {
+    val navigator = LocalNavigator.current
+    var target by remember { mutableStateOf(initialTarget) }
     var tags by remember { mutableStateOf(editingRecipe?.tags ?: emptySet()) }
 
     Column(modifier.fillMaxSize()) {
@@ -89,9 +111,13 @@ fun AddScreen(modifier: Modifier, editingRecipe: RecipeDto?, initialData: String
             if (editingRecipe != null) {
                 NotificationEvent(getString(Res.string.recipe_saved, title.trim())).emitAsync()
                 UpdateEvent(editingRecipe.id, title.trim(), url, tags).emitAsync()
+                navigator.goBack()
             } else {
                 NotificationEvent(getString(Res.string.recipe_added, title.trim())).emitAsync()
                 AddEvent(title.trim(), url.ifBlank { null }, tags, target).emitAsync()
+                navigator.goBack()
+                // Show the list the recipe was added to.
+                if (navigator.currentTab != target) navigator.selectTab(target)
             }
         }
 
@@ -178,12 +204,12 @@ fun AddScreen(modifier: Modifier, editingRecipe: RecipeDto?, initialData: String
 
             if (editingRecipe == null) {
                 SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                    allTargets.forEachIndexed { index, option ->
+                    Tab.entries.forEachIndexed { index, option ->
                         SegmentedButton(
-                            shape = SegmentedButtonDefaults.itemShape(index = index, count = allTargets.size),
+                            shape = SegmentedButtonDefaults.itemShape(index = index, count = Tab.entries.size),
                             onClick = { target = option },
                             selected = target == option,
-                            label = { Text(stringResource(option.title)) }
+                            label = { Text(stringResource(option.screen.title)) }
                         )
                     }
                 }

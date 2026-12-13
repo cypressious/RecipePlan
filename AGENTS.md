@@ -37,6 +37,8 @@ Kotlin Multiplatform app with Compose Multiplatform. Only two targets: Android a
 
 - `./gradlew :shared:jvmTest` runs the tests. `InstagramExtractorNetworkTest` hits the real Instagram website.
   If it fails, Instagram may have changed its markup; it is not necessarily a regression.
+- `NavigatorTest` is a headless Compose UI test (`androidx.compose.ui.test.v2.runComposeUiTest`). Use the same setup
+  for other UI behavior instead of running the desktop app, which talks to the real Google Sheet.
 - `./gradlew :desktopApp:jar :androidApp:assembleDebug` matches what CI (`build.yml`) runs. CI does **not** run tests.
 - The Android build needs a full JDK 17 (with `jlink`). If `JAVA_HOME` points to IntelliJ's bundled JBR, the
   `JdkImageTransform` step fails with "jlink executable … does not exist". Run with a regular JDK instead, e.g.
@@ -55,7 +57,8 @@ uses them:
 - `-Xname-based-destructuring=complete`: positional destructuring uses square brackets,
   `val [plan, shop] = pair` or `for ([key, value] in map)`. Parentheses mean name-based destructuring.
 - `-Xcontext-sensitive-resolution`: enum/sealed entries resolve without their qualifier where the type is known,
-  e.g. `Plan` instead of `ScreenState.Plan`, or `Done` for `ImeAction.Done`.
+  e.g. `Plan` instead of `Tab.Plan`, or `Done` for `ImeAction.Done`. A bare `Recipes` is ambiguous in the UI package
+  (the composable `Recipes(...)` in `RecipesScreen.kt`); write `Tab.Recipes` / `Screen.Recipes` there.
 - Context parameters (`context(c: RecipeContext)`) and companion blocks (`companion { … }`) are in use.
 
 ## Architecture
@@ -68,6 +71,14 @@ uses them:
   `NotificationEvent`. On Android, `ErrorEvent` shows a toast; on desktop it only prints.
 - Google services are passed around as `Deferred<GoogleServices>` (`backend/Sheets.kt`), which holds both `sheets` and
   `drive`.
+- Navigation uses **Navigation 3** (`org.jetbrains.androidx.navigation3`), in `navigation/`:
+    - Destinations are the `@Serializable` sealed `Screen` keys. Keys hold IDs, not objects (e.g. `Add.editingRecipeId`).
+    - `Navigator` keeps one back stack per bottom-bar `Tab`, so each tab keeps its state. The Plan stack is always shown
+      below the current one. In composables, get it from `LocalNavigator.current` and call `navigate`, `selectTab` or
+      `goBack`. Use `rememberSaveable` for screen state that should survive navigating away and back.
+    - Code outside the UI sets the `NavigationRequest` state instead; `App` performs it.
+    - `androidApp` doesn't depend on Navigation 3 and can't reference `Screen`. Add a helper in `shared` instead
+      (e.g. `States.requestAddSharedText`).
 - UI strings live in `shared/src/commonMain/composeResources/values/strings.xml` **and** `values-de/strings.xml`.
   Always add both English and German.
 

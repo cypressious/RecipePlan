@@ -11,6 +11,9 @@ import de.rakhman.cooking.backend.copyPermissions
 import de.rakhman.cooking.backend.createGoogleDoc
 import de.rakhman.cooking.backend.fetchInstagramCaption
 import de.rakhman.cooking.events.*
+import de.rakhman.cooking.navigation.NavigationRequest
+import de.rakhman.cooking.navigation.Screen
+import de.rakhman.cooking.navigation.Tab
 import de.rakhman.cooking.repositories.DatabaseRepository
 import de.rakhman.cooking.repositories.SHEET_NAME_PLAN
 import de.rakhman.cooking.repositories.SHEET_NAME_RECIPES
@@ -92,7 +95,7 @@ fun CoroutineScope.launchRecipesState(
         if (spreadSheetsId != null) {
             emit(SettingsState(spreadSheetsId))
         } else {
-            ScreenState.set(ScreenState.Settings)
+            NavigationRequest.set(NavigationRequest(Screen.Settings))
         }
 
         collectEventsAsync<SpreadsheetIdChangedEvent> {
@@ -315,8 +318,6 @@ private suspend fun updatePlanAndShop(
 context(c: RecipeContext)
 private suspend fun updateRecipe(id: Long, title: String, url: String?, tags: Set<String>) {
     val state = RecipesState.value()
-    val target = (ScreenState.value() as? Add)?.target
-    ScreenState.set(target ?: ScreenState.Recipes)
 
     if (state is Success) {
         RecipesState.set(
@@ -336,9 +337,7 @@ private suspend fun updateRecipe(id: Long, title: String, url: String?, tags: Se
 }
 
 context(c: RecipeContext)
-private suspend fun addRecipe(title: String, url: String?, target: ScreenState.BaseScreen, tags: Set<String>) {
-    ScreenState.set(target)
-
+private suspend fun addRecipe(title: String, url: String?, target: Tab, tags: Set<String>) {
     val state = RecipesState.value()
     if (state is Success) {
         RecipesState.set(

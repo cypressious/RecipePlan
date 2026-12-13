@@ -13,13 +13,12 @@ import de.rakhman.cooking.getContext
 import de.rakhman.cooking.openUrl
 import de.rakhman.cooking.signOut
 import de.rakhman.cooking.states.SavingSettingsState
-import de.rakhman.cooking.states.ScreenState
+import de.rakhman.cooking.navigation.LocalNavigator
 import de.rakhman.cooking.states.SettingsState
 import io.sellmair.evas.compose.EvasLaunching
 import io.sellmair.evas.compose.composeValue
 import io.sellmair.evas.emit
 import io.sellmair.evas.emitAsync
-import io.sellmair.evas.set
 import org.jetbrains.compose.resources.stringResource
 import recipeplan.shared.generated.resources.*
 
@@ -28,11 +27,12 @@ fun SettingsScreen(modifier: Modifier) {
     Column(modifier = modifier.padding(12.dp, 4.dp, 12.dp, 12.dp).fillMaxSize().verticalScroll(rememberScrollState())) {
         val settings = SettingsState.composeValue()
         val savingState = SavingSettingsState.composeValue()
+        val navigator = LocalNavigator.current
         var spreadSheetId by remember { mutableStateOf(settings?.spreadSheetsId ?: "") }
 
         Button(
             modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp).height(56.dp),
-            onClick = EvasLaunching { CreateSpreadsheetEvent.emit(); ScreenState.set(ScreenState.Plan) },
+            onClick = EvasLaunching { CreateSpreadsheetEvent.emit(); navigator.goBack() },
             enabled = spreadSheetId.isBlank() && savingState == NotSaving
         ) {
             Text(stringResource(Res.string.create_new_sheet))
@@ -50,7 +50,7 @@ fun SettingsScreen(modifier: Modifier) {
 
         Button(
             modifier = Modifier.fillMaxWidth(),
-            onClick = EvasLaunching { SpreadsheetIdChangedEvent(spreadSheetId.trim()).emit(); ScreenState.set(ScreenState.Plan) },
+            onClick = EvasLaunching { SpreadsheetIdChangedEvent(spreadSheetId.trim()).emit(); navigator.goBack() },
             enabled = spreadSheetId.isNotBlank() && savingState == NotSaving
         ) {
             Text(stringResource(Res.string.save))

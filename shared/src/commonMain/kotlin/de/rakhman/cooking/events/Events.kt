@@ -1,7 +1,7 @@
 package de.rakhman.cooking.events
 
 import de.rakhman.cooking.states.RecipeDto
-import de.rakhman.cooking.states.ScreenState
+import de.rakhman.cooking.navigation.Tab
 import io.sellmair.evas.Event
 
 object ReloadEvent : Event
@@ -18,7 +18,7 @@ class RemoveFromShopEvent(val id: Long) : Event
 
 object TransferAllToPlanEvent : Event
 
-class AddEvent(val title: String, val url: String?, val tags: Set<String>, val target: ScreenState.BaseScreen) : Event
+class AddEvent(val title: String, val url: String?, val tags: Set<String>, val target: Tab) : Event
 
 class UpdateEvent(val id: Long, val title: String, val url: String?, val tags: Set<String>) : Event
 
@@ -32,7 +32,8 @@ class SpreadsheetIdChangedEvent(val id: String?) : Event
 
 object CreateSpreadsheetEvent : Event
 
-class ChangeScreenEvent(val screen: ScreenState) : Event
+/** The user clicked [tab] in the bottom bar. */
+class ChangeScreenEvent(val tab: Tab) : Event
 
 /** Requests converting the Instagram post at [instagramUrl] to a Google Doc named [title] (may be blank). */
 class ConvertInstagramToDocEvent(val instagramUrl: String, val title: String) : Event

@@ -10,18 +10,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.*
 import androidx.compose.ui.unit.*
 import de.rakhman.cooking.events.ChangeScreenEvent
-import de.rakhman.cooking.states.ScreenState
+import de.rakhman.cooking.navigation.LocalNavigator
+import de.rakhman.cooking.navigation.Tab
 import io.sellmair.evas.compose.EvasLaunching
-import io.sellmair.evas.compose.composeValue
 import io.sellmair.evas.emit
-import io.sellmair.evas.set
 import org.jetbrains.compose.resources.stringResource
 
-val tabs = listOf(
-    ScreenState.Plan to Icons.Default.DateRange,
-    ScreenState.Shop to Icons.Default.ShoppingCart,
-    ScreenState.Recipes to Icons.AutoMirrored.Filled.List
-)
+private val Tab.icon
+    get() = when (this) {
+        Plan -> Icons.Default.DateRange
+        Shop -> Icons.Default.ShoppingCart
+        Tab.Recipes -> Icons.AutoMirrored.Filled.List
+    }
 
 @Composable
 fun MyBottomBar() {
@@ -33,19 +33,19 @@ fun MyBottomBar() {
                 )
                 .height(70.dp),
         ) {
-            val screenState = ScreenState.composeValue()
-            for ([state, icon] in tabs) {
+            val navigator = LocalNavigator.current
+            for (tab in Tab.entries) {
                 NavigationBarItem(
-                    selected = screenState == state,
-                    onClick = EvasLaunching { ChangeScreenEvent(state).emit(); ScreenState.set(state) },
+                    selected = navigator.currentTab == tab,
+                    onClick = EvasLaunching { ChangeScreenEvent(tab).emit(); navigator.selectTab(tab) },
                     icon = {
                         Icon(
-                            imageVector = icon,
+                            imageVector = tab.icon,
                             modifier = Modifier.size(32.dp),
                             contentDescription = null
                         )
                     },
-                    label = { Text(stringResource(state.title)) }
+                    label = { Text(stringResource(tab.screen.title)) }
                 )
             }
         }

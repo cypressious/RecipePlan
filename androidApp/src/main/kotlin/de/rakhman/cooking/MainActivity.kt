@@ -20,7 +20,7 @@ import de.rakhman.cooking.backend.buildGoogleServices
 import de.rakhman.cooking.database.DriverFactory
 import de.rakhman.cooking.events.ErrorEvent
 import de.rakhman.cooking.events.ReloadEvent
-import de.rakhman.cooking.states.ScreenState
+import de.rakhman.cooking.navigation.requestAddSharedText
 import de.rakhman.cooking.states.launchRecipesState
 import de.rakhman.cooking.ui.App
 import io.sellmair.evas.Events
@@ -57,7 +57,7 @@ class MainActivity : ComponentActivity() {
         intent
             ?.takeIf { it.action == ACTION_SEND }
             ?.getStringExtra(EXTRA_TEXT)?.let {
-                states.setState(ScreenState, ScreenState.Add(Recipes, initialData = it))
+                states.requestAddSharedText(it)
                 intent = null
             }
     }

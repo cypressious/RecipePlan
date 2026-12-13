@@ -19,7 +19,7 @@ import de.rakhman.cooking.events.TransferAllToPlanEvent
 import de.rakhman.cooking.states.ID_TEMPORARY
 import de.rakhman.cooking.states.RecipeDto
 import de.rakhman.cooking.states.RecipesState
-import de.rakhman.cooking.states.ScreenState
+import de.rakhman.cooking.navigation.Tab
 import io.sellmair.evas.compose.EvasLaunching
 import io.sellmair.evas.compose.composeValue
 import io.sellmair.evas.emitAsync
@@ -60,7 +60,7 @@ fun PlanScreen(modifier: Modifier, isShop: Boolean) {
                         recipe = recipe,
                         modifier = Modifier.animateItem(),
                         slotLeft = { PlanCheckbox(recipe, isShop) },
-                        slotRight = { RecipeDropdown(recipe, if (isShop) ScreenState.Shop else ScreenState.Plan) }
+                        slotRight = { RecipeDropdown(recipe, if (isShop) Tab.Shop else Tab.Plan) }
                     )
                     if (i != planRecipes.lastIndex) HorizontalDivider(modifier = Modifier.animateItem())
                 },

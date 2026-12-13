@@ -14,6 +14,8 @@ import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.*
 import androidx.compose.material3.SwipeToDismissBoxValue.StartToEnd
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
 import androidx.compose.ui.focus.*
 import androidx.compose.ui.platform.*
@@ -24,7 +26,7 @@ import de.rakhman.cooking.events.ChangeScreenEvent
 import de.rakhman.cooking.events.NotificationEvent
 import de.rakhman.cooking.states.RecipeDto
 import de.rakhman.cooking.states.RecipesState
-import de.rakhman.cooking.states.ScreenState
+import de.rakhman.cooking.navigation.Tab
 import io.sellmair.evas.compose.composeValue
 import io.sellmair.evas.compose.rememberEvasCoroutineScope
 import io.sellmair.evas.emitAsync
@@ -59,12 +61,18 @@ enum class SortOrder(
     Counter(compareByDescending<RecipeDto> { it.counter }.thenBy { it.title.lowercase() }),
 }
 
+private val tagsSaver = Saver<Set<String>, ArrayList<String>>(
+    save = { ArrayList(it) },
+    restore = { it.toSet() },
+)
+
 @Composable
 private fun Recipes(state: RecipesState.Success) {
     val recipes = state.recipes
-    var filter by remember { mutableStateOf("") }
-    var sort by remember { mutableStateOf(SortOrder.Name) }
-    var tagsToShow by remember { mutableStateOf(emptySet<String>()) }
+    // Saveable, so that they survive navigating to another screen and back.
+    var filter by rememberSaveable { mutableStateOf("") }
+    var sort by rememberSaveable { mutableStateOf(SortOrder.Name) }
+    var tagsToShow by rememberSaveable(stateSaver = tagsSaver) { mutableStateOf(emptySet<String>()) }
 
     Row(
         modifier = Modifier.fillMaxWidth().padding(12.dp, 4.dp, 12.dp, 4.dp),
@@ -100,7 +108,7 @@ private fun Recipes(state: RecipesState.Success) {
         )
 
         collectEventsComposable<ChangeScreenEvent> { event ->
-            if (event.screen == ScreenState.Recipes) {
+            if (event.tab == Tab.Recipes) {
                 focusRequester.requestFocus()
                 keyboardController?.show()
             }
@@ -157,7 +165,15 @@ private fun Recipes(state: RecipesState.Success) {
     }
 
     val listState = rememberLazyListState()
-    LaunchedEffect(filter, sort) { listState.scrollToItem(0) }
+    // Scroll to the top when the filter or sort order changes, but not when coming back to this screen.
+    var scrolledToTopFor by rememberSaveable { mutableStateOf(filter + sort.name) }
+    LaunchedEffect(filter, sort) {
+        val key = filter + sort.name
+        if (key != scrolledToTopFor) {
+            scrolledToTopFor = key
+            listState.scrollToItem(0)
+        }
+    }
 
     LazyColumn(state = listState, contentPadding = PaddingValues(bottom = 70.dp)) {
         val filteredList = recipes
@@ -231,7 +247,7 @@ private fun LazyItemScope.SwipeableRecipeItem(recipe: RecipeDto) {
         RecipeItem(
             recipe = recipe,
             modifier = Modifier.animateItem().background(MaterialTheme.colorScheme.background),
-            slotRight = { RecipeDropdown(recipe, ScreenState.Recipes) }
+            slotRight = { RecipeDropdown(recipe, Tab.Recipes) }
         )
     }
 }

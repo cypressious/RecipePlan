@@ -16,10 +16,11 @@ import de.rakhman.cooking.shareRecipe
 import de.rakhman.cooking.shareToBring
 import de.rakhman.cooking.states.ID_TEMPORARY
 import de.rakhman.cooking.states.RecipeDto
-import de.rakhman.cooking.states.ScreenState
+import de.rakhman.cooking.navigation.LocalNavigator
+import de.rakhman.cooking.navigation.Screen
+import de.rakhman.cooking.navigation.Tab
 import io.sellmair.evas.compose.EvasLaunching
 import io.sellmair.evas.emitAsync
-import io.sellmair.evas.set
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import recipeplan.shared.generated.resources.*
@@ -27,10 +28,11 @@ import recipeplan.shared.generated.resources.*
 @Composable
 fun RecipeDropdown(
     recipe: RecipeDto,
-    screen: ScreenState.BaseScreen
+    tab: Tab
 ) {
     var expanded by remember { mutableStateOf(false) }
     val context = getContext()
+    val navigator = LocalNavigator.current
 
     Box(
         modifier = Modifier.padding(end = 12.dp),
@@ -44,7 +46,7 @@ fun RecipeDropdown(
                 expanded = expanded,
                 onDismissRequest = { expanded = false }
             ) {
-                if (screen == ScreenState.Recipes) {
+                if (tab == Tab.Recipes) {
                     DropdownMenuItem(
                         text = { Text(stringResource(Res.string.add_to_shop)) },
                         leadingIcon = { Icon(Icons.Filled.ShoppingCart, contentDescription = null) },
@@ -64,7 +66,7 @@ fun RecipeDropdown(
                         }
                     )
                 }
-                if (screen == Shop) {
+                if (tab == Shop) {
                     DropdownMenuItem(
                         text = { Text(stringResource(Res.string.remove_from_shop)) },
                         leadingIcon = { 
@@ -80,7 +82,7 @@ fun RecipeDropdown(
                         }
                     )
                 }
-                if (screen == Plan) {
+                if (tab == Plan) {
                     DropdownMenuItem(
                         text = { Text(stringResource(Res.string.remove_from_plan)) },
                         leadingIcon = { 
@@ -99,13 +101,8 @@ fun RecipeDropdown(
                 DropdownMenuItem(
                     text = { Text(stringResource(Res.string.edit)) },
                     leadingIcon = { Icon(Icons.Filled.Edit, contentDescription = null) },
-                    onClick = EvasLaunching {
-                        ScreenState.set(
-                            ScreenState.Add(
-                                target = screen,
-                                editingRecipe = recipe
-                            )
-                        )
+                    onClick = {
+                        navigator.navigate(Screen.Add(target = tab, editingRecipeId = recipe.id))
                         expanded = false
                     }
                 )

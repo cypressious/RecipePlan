@@ -1,6 +1,5 @@
 package de.rakhman.cooking.ui
 
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
@@ -12,22 +11,23 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.navigationevent.NavigationEventInfo
-import androidx.navigationevent.compose.NavigationBackHandler
-import androidx.navigationevent.compose.rememberNavigationEventState
 import de.rakhman.cooking.events.DeleteEvent
 import de.rakhman.cooking.events.DeleteRequestEvent
 import de.rakhman.cooking.events.NotificationEvent
 import de.rakhman.cooking.getColorScheme
 import de.rakhman.cooking.states.RecipeDto
-import de.rakhman.cooking.states.ScreenState
+import de.rakhman.cooking.navigation.LocalNavigator
+import de.rakhman.cooking.navigation.NavigationRequest
+import de.rakhman.cooking.navigation.NavigatorDisplay
+import de.rakhman.cooking.navigation.Screen
+import de.rakhman.cooking.navigation.rememberNavigator
 import io.sellmair.evas.Events
 import io.sellmair.evas.States
 import io.sellmair.evas.compose.EvasLaunching
 import io.sellmair.evas.compose.composeValue
 import io.sellmair.evas.compose.installEvas
+import io.sellmair.evas.compose.statesOrThrow
 import io.sellmair.evas.emitAsync
-import io.sellmair.evas.set
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import recipeplan.shared.generated.resources.*
@@ -43,17 +43,17 @@ fun AppPreview() {
 @Composable
 fun App() {
     MaterialTheme(getColorScheme()) {
-        val screenState = ScreenState.composeValue()
+        val navigator = rememberNavigator()
+        val currentScreen = navigator.currentScreen
 
-        NavigationBackHandler(
-            state = rememberNavigationEventState(NavigationEventInfo.None),
-            onBackCompleted = EvasLaunching {
-                when (screenState) {
-                    is Add -> ScreenState.set(screenState.target)
-                    else -> ScreenState.set(ScreenState.Plan)
-                }
+        val states = statesOrThrow()
+        val navigationRequest = NavigationRequest.composeValue()
+        LaunchedEffect(navigationRequest) {
+            if (navigationRequest != null) {
+                navigator.navigate(navigationRequest.screen)
+                states.setState(NavigationRequest, null)
             }
-        )
+        }
 
         val snackbarHostState = remember { SnackbarHostState() }
         var recipeToBeDeleted by remember { mutableStateOf<RecipeDto?>(null) }
@@ -88,38 +88,38 @@ fun App() {
             )
         }
 
-        Scaffold(
-            topBar = { MyTopBar() },
-            bottomBar = { if (screenState != Settings) MyBottomBar() },
-            floatingActionButton = {
-                AnimatedVisibility(
-                    visible = screenState is BaseScreen,
-                    enter = scaleIn(),
-                    exit = scaleOut(),
-                ) {
-                    FloatingActionButton(onClick = EvasLaunching {
-                        ScreenState.set(ScreenState.Add(screenState as BaseScreen))
-                    }) {
-                        Icon(Icons.Default.Add, contentDescription = stringResource(Res.string.add_recipe))
+        CompositionLocalProvider(LocalNavigator provides navigator) {
+            val isTabRoot = currentScreen == navigator.currentTab.screen
+            Scaffold(
+                topBar = { MyTopBar() },
+                bottomBar = { if (currentScreen != Settings) MyBottomBar() },
+                floatingActionButton = {
+                    AnimatedVisibility(
+                        visible = isTabRoot,
+                        enter = scaleIn(),
+                        exit = scaleOut(),
+                    ) {
+                        FloatingActionButton(onClick = { navigator.navigate(Screen.Add(navigator.currentTab)) }) {
+                            Icon(Icons.Default.Add, contentDescription = stringResource(Res.string.add_recipe))
+                        }
                     }
-                }
-            },
-            snackbarHost = { SwipeableSnackbarHost(hostState = snackbarHostState) },
-            modifier = Modifier.imePadding()
-        ) { innerPadding ->
-            AnimatedContent(screenState) {
-                val modifier = Modifier.padding(innerPadding)
-                when (it) {
-                    Plan -> PlanScreen(modifier, false)
-                    Shop -> PlanScreen(modifier, true)
-                    ScreenState.Recipes -> RecipesScreen(modifier)
-                    is Add -> AddScreen(modifier, it.editingRecipe, it.initialData)
-                    Settings -> SettingsScreen(modifier)
-                    Inspiration -> InspirationScreen(modifier)
+                },
+                snackbarHost = { SwipeableSnackbarHost(hostState = snackbarHostState) },
+                modifier = Modifier.imePadding()
+            ) { innerPadding ->
+                NavigatorDisplay(navigator) { screen ->
+                    val modifier = Modifier.padding(innerPadding)
+                    when (screen) {
+                        Plan -> PlanScreen(modifier, false)
+                        Shop -> PlanScreen(modifier, true)
+                        Screen.Recipes -> RecipesScreen(modifier)
+                        is Add -> AddScreen(modifier, screen.target, screen.editingRecipeId, screen.initialData)
+                        Settings -> SettingsScreen(modifier)
+                        Inspiration -> InspirationScreen(modifier)
+                    }
                 }
             }
         }
-
     }
 }
 

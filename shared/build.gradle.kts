@@ -5,6 +5,7 @@ plugins {
     alias(libs.plugins.androidKmpLibrary)
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
+    alias(libs.plugins.kotlinSerialization)
     alias(libs.plugins.sqldelight)
 }
 
@@ -63,7 +64,7 @@ kotlin {
             implementation(libs.ksoup)
             implementation(libs.ksoup.network)
             implementation(libs.sqldelight.coroutines.extensions)
-            implementation(libs.navigationevent.compose)
+            implementation(libs.navigation3.ui)
         }
         jvmMain.dependencies {
             implementation(libs.compose.desktop)
@@ -74,6 +75,7 @@ kotlin {
         jvmTest.dependencies {
             implementation(kotlin("test"))
             implementation(libs.kotlinx.coroutines.test)
+            implementation(libs.compose.ui.test)
         }
     }
 }

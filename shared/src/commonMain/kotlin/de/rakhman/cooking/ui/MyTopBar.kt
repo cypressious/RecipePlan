@@ -8,12 +8,15 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.*
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.unit.*
 import de.rakhman.cooking.events.ReloadEvent
-import de.rakhman.cooking.states.ScreenState
+import de.rakhman.cooking.navigation.LocalNavigator
+import de.rakhman.cooking.navigation.Screen
+import de.rakhman.cooking.navigation.rememberNavigator
 import de.rakhman.cooking.states.SyncState
 import io.sellmair.evas.Events
 import io.sellmair.evas.States
@@ -21,7 +24,6 @@ import io.sellmair.evas.compose.EvasLaunching
 import io.sellmair.evas.compose.composeValue
 import io.sellmair.evas.compose.installEvas
 import io.sellmair.evas.emit
-import io.sellmair.evas.set
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -31,30 +33,28 @@ import recipeplan.shared.generated.resources.*
 @Preview
 fun MyTopBarPreview() {
     installEvas(Events(), States()) {
-        MyTopBar()
+        CompositionLocalProvider(LocalNavigator provides rememberNavigator()) {
+            MyTopBar()
+        }
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MyTopBar() {
-    val screenState = ScreenState.composeValue()
+    val navigator = LocalNavigator.current
+    val screen = navigator.currentScreen
+    val isTabRoot = screen == navigator.currentTab.screen
 
     CenterAlignedTopAppBar(
         colors = TopAppBarDefaults.topAppBarColors(
             containerColor = MaterialTheme.colorScheme.primaryContainer,
             titleContentColor = MaterialTheme.colorScheme.primary,
         ),
-        title = { Text(stringResource(screenState.title)) },
+        title = { Text(stringResource(screen.title)) },
         navigationIcon = {
-            if (screenState !is BaseScreen) {
-                IconButton(onClick = EvasLaunching {
-                    ScreenState.set(when(screenState) {
-                        is Add -> screenState.target
-                        else -> ScreenState.Plan
-                    })
-                }
-                ) {
+            if (!isTabRoot) {
+                IconButton(onClick = navigator::goBack) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = stringResource(Res.string.back),
@@ -63,7 +63,7 @@ fun MyTopBar() {
             }
         },
         actions = {
-            if (screenState is BaseScreen) {
+            if (isTabRoot) {
                 val syncState = SyncState.composeValue()
                 IconButton(onClick = EvasLaunching { if (!syncState.isSyncing) ReloadEvent.emit() }) {
                     val infiniteTransition = rememberInfiniteTransition()
@@ -85,7 +85,7 @@ fun MyTopBar() {
                     )
                 }
 
-                IconButton(onClick = EvasLaunching { ScreenState.set(ScreenState.Inspiration) }) {
+                IconButton(onClick = { navigator.navigate(Screen.Inspiration) }) {
                     Icon(
                         imageVector = vectorResource(Res.drawable.dice_outline),
                         contentDescription = stringResource(Res.string.inspiration),
@@ -93,7 +93,7 @@ fun MyTopBar() {
                     )
                 }
 
-                IconButton(onClick = EvasLaunching { ScreenState.set(ScreenState.Settings) }) {
+                IconButton(onClick = { navigator.navigate(Screen.Settings) }) {
                     Icon(
                         imageVector = Icons.Filled.Settings,
                         contentDescription = stringResource(Res.string.settings),
