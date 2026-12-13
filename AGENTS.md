@@ -39,6 +39,9 @@ Kotlin Multiplatform app with Compose Multiplatform. Only two targets: Android a
   If it fails, Instagram may have changed its markup; it is not necessarily a regression.
 - `NavigatorTest` is a headless Compose UI test (`androidx.compose.ui.test.v2.runComposeUiTest`). Use the same setup
   for other UI behavior instead of running the desktop app, which talks to the real Google Sheet.
+- `./gradlew :desktopApp:hotRun --auto` (IDE run config "Desktop (hot reload)") starts the desktop app with Compose Hot
+  Reload, recompiling and reloading on save, including changes in `shared`. Without `--auto`, reloads are manual.
+  The app talks to the real Google Sheet.
 - `./gradlew :desktopApp:jar :androidApp:assembleDebug` matches what CI (`build.yml`) runs. CI does **not** run tests.
 - The Android build needs a full JDK 17 (with `jlink`). If `JAVA_HOME` points to IntelliJ's bundled JBR, the
   `JdkImageTransform` step fails with "jlink executable … does not exist". Run with a regular JDK instead, e.g.
