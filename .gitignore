@@ -21,3 +21,4 @@ captures
 /shared/src/jvmMain/resources/credentials.json
 /.idea/uiDesigner.xml
 /.idea/deviceManager.xml
+.claude/worktrees
