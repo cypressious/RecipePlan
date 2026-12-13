@@ -35,8 +35,8 @@ fun main() {
 
         launchRecipesState(
             database = database,
-            sheets = async(Dispatchers.IO) {
-                SheetsQuickstart.getSheetsService()
+            services = async(Dispatchers.IO) {
+                SheetsQuickstart.getGoogleServices()
             },
             platformContext = PlatformContext
         )

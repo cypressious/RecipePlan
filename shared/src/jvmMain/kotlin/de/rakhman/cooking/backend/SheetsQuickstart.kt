@@ -9,8 +9,6 @@ import com.google.api.client.http.javanet.NetHttpTransport
 import com.google.api.client.json.JsonFactory
 import com.google.api.client.json.gson.GsonFactory
 import com.google.api.client.util.store.FileDataStoreFactory
-import com.google.api.services.sheets.v4.Sheets
-import com.google.api.services.sheets.v4.SheetsScopes
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
@@ -20,7 +18,6 @@ object SheetsQuickstart {
     private val JSON_FACTORY: JsonFactory = GsonFactory.getDefaultInstance()
     private const val TOKENS_DIRECTORY_PATH = "tokens"
 
-    private val SCOPES: List<String> = listOf(SheetsScopes.SPREADSHEETS)
     private const val CREDENTIALS_FILE_PATH = "/credentials.json"
 
     @Throws(IOException::class)
@@ -32,16 +29,19 @@ object SheetsQuickstart {
 
         // Build flow and trigger user authorization request.
         val flow = GoogleAuthorizationCodeFlow
-            .Builder(transport, JSON_FACTORY, clientSecrets, SCOPES)
+            .Builder(transport, JSON_FACTORY, clientSecrets, GOOGLE_SCOPES)
             .setDataStoreFactory(FileDataStoreFactory(File(TOKENS_DIRECTORY_PATH)))
             .setAccessType("offline")
             .build()
         val receiver = LocalServerReceiver.Builder().setPort(8888).build()
-        return AuthorizationCodeInstalledApp(flow, receiver).authorize("user")
+        // Stored credentials don't remember their scopes, so key them by the scope set.
+        // This forces a new consent whenever the requested scopes change.
+        val userId = "user-" + GOOGLE_SCOPES.sorted().joinToString(" ").hashCode()
+        return AuthorizationCodeInstalledApp(flow, receiver).authorize(userId)
     }
 
-    fun getSheetsService(): Sheets {
+    fun getGoogleServices(): GoogleServices {
         val transport = NetHttpTransport.Builder().build()
-        return buildSheetsService(getCredentials(transport))
+        return buildGoogleServices(getCredentials(transport))
     }
 }

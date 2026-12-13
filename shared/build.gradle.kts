@@ -58,6 +58,7 @@ kotlin {
             implementation(libs.evas)
             implementation(libs.evas.compose)
             implementation(libs.google.api.services.sheets)
+            implementation(libs.google.api.services.drive)
             implementation(libs.google.api.client)
             implementation(libs.ksoup)
             implementation(libs.ksoup.network)
@@ -69,6 +70,10 @@ kotlin {
             implementation(libs.kotlinx.coroutines.swing)
             implementation(libs.sqldelight.sqlite.driver)
             implementation(libs.google.oauth.client.jetty)
+        }
+        jvmTest.dependencies {
+            implementation(kotlin("test"))
+            implementation(libs.kotlinx.coroutines.test)
         }
     }
 }

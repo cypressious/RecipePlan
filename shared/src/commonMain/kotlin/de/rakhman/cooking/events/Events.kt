@@ -33,3 +33,9 @@ class SpreadsheetIdChangedEvent(val id: String?) : Event
 object CreateSpreadsheetEvent : Event
 
 class ChangeScreenEvent(val screen: ScreenState) : Event
+
+/** Requests converting the Instagram post at [instagramUrl] to a Google Doc named [title] (may be blank). */
+class ConvertInstagramToDocEvent(val instagramUrl: String, val title: String) : Event
+
+/** Result of a [ConvertInstagramToDocEvent]. [docUrl] is null if the conversion failed. */
+class InstagramConvertedEvent(val instagramUrl: String, val docUrl: String?, val docTitle: String?) : Event

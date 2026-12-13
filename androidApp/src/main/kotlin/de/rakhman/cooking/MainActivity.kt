@@ -15,8 +15,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.coroutineScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.google.android.gms.auth.api.identity.Identity
-import com.google.api.services.sheets.v4.Sheets
-import de.rakhman.cooking.backend.buildSheetsService
+import de.rakhman.cooking.backend.GoogleServices
+import de.rakhman.cooking.backend.buildGoogleServices
 import de.rakhman.cooking.database.DriverFactory
 import de.rakhman.cooking.events.ErrorEvent
 import de.rakhman.cooking.events.ReloadEvent
@@ -35,7 +35,7 @@ import kotlin.time.Duration.Companion.seconds
 class MainActivity : ComponentActivity() {
     val events = Events()
     val states = States()
-    val sheetsDeferred = CompletableDeferred<Sheets>()
+    val servicesDeferred = CompletableDeferred<GoogleServices>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -70,8 +70,8 @@ class MainActivity : ComponentActivity() {
             val authorizationResult = Identity
                 .getAuthorizationClient(this)
                 .getAuthorizationResultFromIntent(data)
-            Log.d("MainActivity", "onActivityResult, completing sheetsDeferred.")
-            sheetsDeferred.complete(buildSheetsService(authorizationResult.toCredentials()))
+            Log.d("MainActivity", "onActivityResult, completing servicesDeferred.")
+            servicesDeferred.complete(buildGoogleServices(authorizationResult.toCredentials()))
         }
     }
 
@@ -79,12 +79,12 @@ class MainActivity : ComponentActivity() {
         lifecycle.coroutineScope.launch {
             launch {
                 val authorizationResult = handleAuthz().await() ?: return@launch
-                Log.d("MainActivity", "authZ successful, completing sheetsDeferred.")
-                sheetsDeferred.complete(buildSheetsService(authorizationResult.toCredentials()))
+                Log.d("MainActivity", "authZ successful, completing servicesDeferred.")
+                servicesDeferred.complete(buildGoogleServices(authorizationResult.toCredentials()))
             }
 
             withContext(Dispatchers.Main + events + states) {
-                launchRecipesState(database, sheetsDeferred, this@MainActivity)
+                launchRecipesState(database, servicesDeferred, this@MainActivity)
 
                 collectEventsAsync<ErrorEvent> {
                     Toast.makeText(this@MainActivity, it.e.toString(), Toast.LENGTH_LONG).show()

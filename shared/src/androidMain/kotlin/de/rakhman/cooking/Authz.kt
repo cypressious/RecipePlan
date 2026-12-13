@@ -9,10 +9,10 @@ import com.google.android.gms.auth.api.identity.AuthorizationResult
 import com.google.android.gms.auth.api.identity.Identity
 import com.google.android.gms.common.api.Scope
 import com.google.android.gms.tasks.Tasks
-import com.google.api.services.sheets.v4.SheetsScopes
 import com.google.auth.http.HttpCredentialsAdapter
 import com.google.auth.oauth2.AccessToken
 import com.google.auth.oauth2.OAuth2CredentialsWithRefresh
+import de.rakhman.cooking.backend.GOOGLE_SCOPES
 import kotlinx.coroutines.CompletableDeferred
 import java.util.*
 
@@ -74,6 +74,6 @@ private fun AuthorizationResult.toAccessToken(): AccessToken {
 }
 
 private fun getAuthzRequest(): AuthorizationRequest {
-    val requestedScopes = listOf(Scope(SheetsScopes.SPREADSHEETS))
+    val requestedScopes = GOOGLE_SCOPES.map(::Scope)
     return AuthorizationRequest.builder().setRequestedScopes(requestedScopes).build()
 }

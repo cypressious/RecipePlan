@@ -10,6 +10,7 @@ evas = "1.5.0"
 glanceAppwidget = "1.2.0"
 googleApiClient = "2.9.3"
 googleApiServicesSheets = "v4-rev20261202-2.9.3"
+googleApiServicesDrive = "v3-rev20261206-2.9.3"
 googleOauthClientJetty = "1.39.0"
 kotlin = "2.5.0"
 kotlinx-coroutines = "1.11.0"
@@ -35,6 +36,8 @@ evas-compose = { module = "io.sellmair:evas-compose", version.ref = "evas" }
 google-api-client = { module = "com.google.api-client:google-api-client", version.ref = "googleApiClient" }
 google-api-client-android = { module = "com.google.api-client:google-api-client-android", version.ref = "googleApiClient" }
 google-api-services-sheets = { module = "com.google.apis:google-api-services-sheets", version.ref = "googleApiServicesSheets" }
+google-api-services-drive = { module = "com.google.apis:google-api-services-drive", version.ref = "googleApiServicesDrive" }
+kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "kotlinx-coroutines" }
 google-oauth-client-jetty = { module = "com.google.oauth-client:google-oauth-client-jetty", version.ref = "googleOauthClientJetty" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "androidx-activityCompose" }
 androidx-lifecycle-viewmodel = { group = "org.jetbrains.androidx.lifecycle", name = "lifecycle-viewmodel", version.ref = "androidx-lifecycle" }

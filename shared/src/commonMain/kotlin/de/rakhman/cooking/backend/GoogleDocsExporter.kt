@@ -1,0 +1,110 @@
+package de.rakhman.cooking.backend
+
+import com.google.api.client.http.ByteArrayContent
+import com.google.api.services.drive.Drive
+import com.google.api.services.drive.model.File
+import com.google.api.services.drive.model.Permission
+
+private const val MIME_TYPE_GOOGLE_DOC = "application/vnd.google-apps.document"
+
+class CreatedDoc(val id: String, val url: String)
+
+class SharingResult(val copied: Int, val failures: List<Exception>)
+
+/**
+ * Creates a Google Doc containing a link to [sourceUrl] followed by [text].
+ * The content is uploaded as HTML and converted to a Google Doc by Drive.
+ */
+fun createGoogleDoc(drive: Drive, title: String, text: String, sourceUrl: String): CreatedDoc {
+    val html = buildString {
+        append("<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>")
+        append(escapeHtml(title))
+        append("</title></head><body>")
+        append("<p><a href=\"").append(escapeHtml(sourceUrl)).append("\">")
+        append(escapeHtml(sourceUrl)).append("</a></p>")
+        for (paragraph in text.split(Regex("""\n\s*\n"""))) {
+            append("<p>")
+            append(paragraph.lines().joinToString("<br>") { escapeHtml(it) })
+            append("</p>")
+        }
+        append("</body></html>")
+    }
+
+    val metadata = File().apply {
+        name = title
+        mimeType = MIME_TYPE_GOOGLE_DOC
+    }
+    val created = drive.files()
+        .create(metadata, ByteArrayContent("text/html", html.encodeToByteArray()))
+        .setFields("id,webViewLink")
+        .execute()
+    return CreatedDoc(
+        id = created.id,
+        url = created.webViewLink ?: "https://docs.google.com/document/d/${created.id}/edit",
+    )
+}
+
+/**
+ * Shares [toFileId] with everybody [fromFileId] is shared with, using the same roles.
+ * Ownership can't be transferred, so owners become writers. The current user is skipped as they own the new file.
+ */
+fun copyPermissions(drive: Drive, fromFileId: String, toFileId: String): SharingResult {
+    val ownEmail = drive.about().get().setFields("user(emailAddress)").execute().user?.emailAddress
+
+    val permissions = buildList {
+        var pageToken: String? = null
+        do {
+            val response = drive.permissions().list(fromFileId)
+                .setSupportsAllDrives(true)
+                .setFields("nextPageToken,permissions(type,role,emailAddress,domain,allowFileDiscovery,deleted)")
+                .setPageToken(pageToken)
+                .execute()
+            addAll(response.permissions.orEmpty())
+            pageToken = response.nextPageToken
+        } while (pageToken != null)
+    }
+
+    var copied = 0
+    val failures = mutableListOf<Exception>()
+    for (permission in permissions) {
+        if (permission.deleted == true) continue
+        if (ownEmail != null && permission.emailAddress.equals(ownEmail, ignoreCase = true)) continue
+
+        val isUserOrGroup = permission.type == "user" || permission.type == "group"
+        val newPermission = Permission().apply {
+            type = permission.type
+            role = when (permission.role) {
+                "owner", "organizer", "fileOrganizer" -> "writer"
+                else -> permission.role
+            }
+            if (isUserOrGroup) emailAddress = permission.emailAddress
+            if (permission.type == "domain") domain = permission.domain
+            if (permission.type == "domain" || permission.type == "anyone") {
+                allowFileDiscovery = permission.allowFileDiscovery
+            }
+        }
+
+        try {
+            drive.permissions().create(toFileId, newPermission)
+                .setSupportsAllDrives(true)
+                .apply { if (isUserOrGroup) sendNotificationEmail = false }
+                .execute()
+            copied++
+        } catch (e: Exception) {
+            failures += e
+        }
+    }
+    return SharingResult(copied, failures)
+}
+
+private fun escapeHtml(text: String): String = buildString(text.length) {
+    for (c in text) {
+        when (c) {
+            '&' -> append("&amp;")
+            '<' -> append("&lt;")
+            '>' -> append("&gt;")
+            '"' -> append("&quot;")
+            else -> append(c)
+        }
+    }
+}

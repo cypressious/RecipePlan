@@ -46,4 +46,8 @@
     <string name="tags">Tags</string>
     <string name="all_items_transferred_to_plan">Alle Einträge zum Plan hinzugefügt.</string>
     <string name="transfer_all_to_plan">Alle zum Plan hinzufügen</string>
+    <string name="convert_to_google_doc">In Google Doc umwandeln</string>
+    <string name="converting_to_google_doc">Wird umgewandelt…</string>
+    <string name="converted_to_google_doc">In Google Doc umgewandelt.</string>
+    <string name="doc_sharing_failed">Google Doc erstellt, konnte aber nicht wie das Google Sheet geteilt werden.</string>
 </resources>

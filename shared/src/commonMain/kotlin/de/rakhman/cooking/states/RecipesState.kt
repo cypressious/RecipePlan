@@ -1,12 +1,15 @@
 package de.rakhman.cooking.states
 
-import com.google.api.services.sheets.v4.Sheets
 import com.google.api.services.sheets.v4.model.Sheet
 import com.google.api.services.sheets.v4.model.SheetProperties
 import com.google.api.services.sheets.v4.model.Spreadsheet
 import com.google.api.services.sheets.v4.model.SpreadsheetProperties
 import de.rakhman.cooking.Database
 import de.rakhman.cooking.PlatformContext
+import de.rakhman.cooking.backend.GoogleServices
+import de.rakhman.cooking.backend.copyPermissions
+import de.rakhman.cooking.backend.createGoogleDoc
+import de.rakhman.cooking.backend.fetchInstagramCaption
 import de.rakhman.cooking.events.*
 import de.rakhman.cooking.repositories.DatabaseRepository
 import de.rakhman.cooking.repositories.SHEET_NAME_PLAN
@@ -80,7 +83,7 @@ class RecipeContext(
 
 fun CoroutineScope.launchRecipesState(
     database: Database,
-    sheets: Deferred<Sheets>,
+    services: Deferred<GoogleServices>,
     platformContext: PlatformContext
 ) {
     val databaseRepository = DatabaseRepository(database)
@@ -103,7 +106,7 @@ fun CoroutineScope.launchRecipesState(
         collectEventsAsync<CreateSpreadsheetEvent>(Dispatchers.IO) {
             try {
                 SavingSettingsState.set(SavingSettingsState.Saving)
-                val sheets = sheets.await()
+                val sheets = services.await().sheets
                 val result = sheets.spreadsheets().create(Spreadsheet().apply {
                     properties = SpreadsheetProperties().apply { title = "Recipes" }
                     this.sheets = listOf(
@@ -120,6 +123,10 @@ fun CoroutineScope.launchRecipesState(
         }
     }
 
+    collectEventsAsync<ConvertInstagramToDocEvent>(Dispatchers.IO) {
+        convertInstagramToDoc(it, services)
+    }
+
     launch {
         SettingsState.flow().collectLatest {
             val spreadSheetsId = it?.spreadSheetsId
@@ -127,7 +134,7 @@ fun CoroutineScope.launchRecipesState(
                 coroutineScope {
                     with(RecipeContext(
                         database = databaseRepository,
-                        sheets = SheetsRepository(sheets.await(), spreadSheetsId),
+                        sheets = SheetsRepository(services.await().sheets, spreadSheetsId),
                         platformContext = platformContext
                     )) {
                         launchRecipesStateInternal()
@@ -135,6 +142,44 @@ fun CoroutineScope.launchRecipesState(
                 }
             }
         }
+    }
+}
+
+/**
+ * Creates a Google Doc from the description of an Instagram post and shares it like the spreadsheet.
+ * Always answers with an [InstagramConvertedEvent].
+ */
+private suspend fun convertInstagramToDoc(event: ConvertInstagramToDocEvent, services: Deferred<GoogleServices>) {
+    try {
+        val post = fetchInstagramCaption(event.instagramUrl)
+        val title = event.title.trim().ifBlank {
+            post.caption.lineSequence().map { it.trim() }.first { it.isNotEmpty() }.take(100)
+        }
+        val drive = services.await().drive
+        val doc = createGoogleDoc(drive, title, post.caption, post.canonicalUrl)
+
+        val spreadSheetsId = SettingsState.value()?.spreadSheetsId
+        val sharingFailed = if (spreadSheetsId != null) {
+            try {
+                val result = copyPermissions(drive, spreadSheetsId, doc.id)
+                result.failures.forEach { it.printStackTrace() }
+                result.failures.isNotEmpty()
+            } catch (e: Exception) {
+                e.printStackTrace()
+                true
+            }
+        } else {
+            false
+        }
+
+        NotificationEvent(
+            getString(if (sharingFailed) Res.string.doc_sharing_failed else Res.string.converted_to_google_doc)
+        ).emit()
+        InstagramConvertedEvent(event.instagramUrl, doc.url, title).emit()
+    } catch (e: Exception) {
+        if (e is CancellationException) throw e
+        ErrorEvent(e).emit()
+        InstagramConvertedEvent(event.instagramUrl, null, null).emit()
     }
 }
 

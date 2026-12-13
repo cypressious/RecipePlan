@@ -1,7 +1,7 @@
 package de.rakhman.cooking
 
 import android.content.Context
-import de.rakhman.cooking.backend.buildSheetsService
+import de.rakhman.cooking.backend.buildGoogleServices
 import de.rakhman.cooking.database.DriverFactory
 import de.rakhman.cooking.repositories.DatabaseRepository
 import de.rakhman.cooking.repositories.SheetsRepository
@@ -23,7 +23,7 @@ suspend fun syncInBackground() {
     withContext(Dispatchers.IO) {
         val recipeContext = RecipeContext(
             database = DatabaseRepository(database),
-            sheets = SheetsRepository(buildSheetsService(authz.toCredentials()), spreadSheetsId),
+            sheets = SheetsRepository(buildGoogleServices(authz.toCredentials()).sheets, spreadSheetsId),
             platformContext = context
         )
         with(recipeContext) {

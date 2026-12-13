@@ -14,11 +14,15 @@ Data is synced with Google Sheets and can be shared with other users.
 - Sync data with Google Sheets and auth using Google Account
 - Automatically fetch recipe name from URL
 - Share to [Bring](https://www.getbring.com/en/home) to add ingredients to shopping list
+- Convert Instagram posts to a Google Doc containing the post's description, shared like the Google Sheet
 
 ## How to run yourself
 
 - For auth, create a project in the [Google Cloud Console](https://console.cloud.google.com).
-- Enable the Google Sheets API
+- Enable the Google Sheets API and the Google Drive API
+- Add the scopes `.../auth/spreadsheets`, `.../auth/drive.file` and `.../auth/drive.metadata.readonly` to the OAuth consent screen.
+  `drive.metadata.readonly` (needed to copy the sharing settings of the Google Sheet to created Google Docs) is a restricted scope,
+  so a public release requires Google's verification.
 
 ### JVM
 

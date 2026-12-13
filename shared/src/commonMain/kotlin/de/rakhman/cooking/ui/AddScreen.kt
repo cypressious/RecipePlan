@@ -20,7 +20,10 @@ import androidx.compose.ui.text.*
 import androidx.compose.ui.unit.*
 import com.fleeksoft.ksoup.Ksoup
 import com.fleeksoft.ksoup.network.parseGetRequest
+import de.rakhman.cooking.backend.isInstagramUrl
 import de.rakhman.cooking.events.AddEvent
+import de.rakhman.cooking.events.ConvertInstagramToDocEvent
+import de.rakhman.cooking.events.InstagramConvertedEvent
 import de.rakhman.cooking.events.NotificationEvent
 import de.rakhman.cooking.events.UpdateEvent
 import de.rakhman.cooking.states.RecipeDto
@@ -55,8 +58,20 @@ fun AddScreen(modifier: Modifier, editingRecipe: RecipeDto?, initialData: String
                 editingRecipe?.url ?: initialData?.let { urlRegex.find(it) }?.value ?: ""
             )
         }
+        // The Instagram URL that is currently being converted to a Google Doc, if any.
+        var convertingUrl by remember { mutableStateOf<String?>(null) }
+        collectEventsComposable<InstagramConvertedEvent> { event ->
+            if (event.instagramUrl != convertingUrl) return@collectEventsComposable
+            convertingUrl = null
+            // Only apply the result if the user didn't change the URL in the meantime.
+            if (event.docUrl != null && event.instagramUrl == url) {
+                url = event.docUrl
+                if (title.isBlank()) title = event.docTitle.orEmpty()
+            }
+        }
         LaunchedEffect(url) {
-            if (title.isNotEmpty() || url.isEmpty()) return@LaunchedEffect
+            // The title of Instagram pages is just "Instagram", so don't use it.
+            if (title.isNotEmpty() || url.isEmpty() || isInstagramUrl(url)) return@LaunchedEffect
             withContext(Dispatchers.IO) {
                 try {
                     val doc = Ksoup.parseGetRequest(url)
@@ -69,7 +84,7 @@ fun AddScreen(modifier: Modifier, editingRecipe: RecipeDto?, initialData: String
                 }
             }
         }
-        val enabled = title.isNotBlank() && (url.isBlank() || url.matches(urlRegex))
+        val enabled = title.isNotBlank() && (url.isBlank() || url.matches(urlRegex)) && convertingUrl == null
         val submit = EvasLaunching {
             if (editingRecipe != null) {
                 NotificationEvent(getString(Res.string.recipe_saved, title.trim())).emitAsync()
@@ -109,6 +124,29 @@ fun AddScreen(modifier: Modifier, editingRecipe: RecipeDto?, initialData: String
                 keyboardActions = KeyboardActions(
                     onDone = { if (enabled) submit() }),
             )
+
+            if (isInstagramUrl(url)) {
+                val converting = convertingUrl != null
+                FilledTonalButton(
+                    onClick = EvasLaunching {
+                        convertingUrl = url
+                        ConvertInstagramToDocEvent(url, title.trim()).emitAsync()
+                    },
+                    enabled = !converting,
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 14.dp),
+                ) {
+                    if (converting) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp,
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(Res.string.converting_to_google_doc))
+                    } else {
+                        Text(stringResource(Res.string.convert_to_google_doc))
+                    }
+                }
+            }
 
             FlowRow(
                 modifier = Modifier.padding(bottom = 14.dp),
