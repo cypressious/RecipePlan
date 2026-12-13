@@ -100,9 +100,9 @@ class InspirationScreenTest {
                 )
         setUp(recipes) {
             // A fixed size and density, so that the screenshot doesn't depend on the machine's display.
-            CompositionLocalProvider(LocalDensity provides Density(1f)) {
+            CompositionLocalProvider(LocalDensity provides Density(1f), LocalRandom provides Random(0)) {
                 Box(Modifier.testTag("screen").size(400.dp, 480.dp).background(MaterialTheme.colorScheme.background)) {
-                    InspirationScreen(Modifier, random = Random(0))
+                    InspirationScreen(Modifier)
                 }
             }
         }

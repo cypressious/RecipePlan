@@ -23,15 +23,15 @@ import io.sellmair.evas.compose.EvasLaunching
 import io.sellmair.evas.compose.composeValue
 import io.sellmair.evas.emitAsync
 import org.jetbrains.compose.resources.stringResource
-import kotlin.random.Random
 import recipeplan.shared.generated.resources.*
 
 private const val INSPIRATION_COUNT = 3
 
-/** Suggests random recipes that aren't on the plan or shopping list. Tests pass a seeded [random]. */
+/** Suggests random recipes that aren't on the plan or shopping list, shuffled with [LocalRandom]. */
 @Composable
-fun InspirationScreen(modifier: Modifier, random: Random = Random) {
+fun InspirationScreen(modifier: Modifier) {
     val state = RecipesState.composeValue() as? Success ?: return
+    val random = LocalRandom.current
     // If not null, only recipes with this tag are suggested.
     var selectedTag by rememberSaveable { mutableStateOf<String?>(null) }
     // Selecting another tag starts over with new suggestions.
