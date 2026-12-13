@@ -1,6 +1,7 @@
 <resources>
     <string name="cancel">Cancel</string>
     <string name="url">URL</string>
+    <string name="open_url">Open link</string>
     <string name="confirm_delete_recipe">Delete recipe "%1$s"?</string>
     <string name="recipe_deleted">"%1$s" deleted.</string>
     <string name="recipe_saved">"%1$s" saved.</string>

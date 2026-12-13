@@ -21,6 +21,8 @@ import androidx.compose.ui.unit.*
 import com.fleeksoft.ksoup.Ksoup
 import com.fleeksoft.ksoup.network.parseGetRequest
 import de.rakhman.cooking.backend.isInstagramUrl
+import de.rakhman.cooking.getContext
+import de.rakhman.cooking.openUrl
 import de.rakhman.cooking.events.AddEvent
 import de.rakhman.cooking.events.ConvertInstagramToDocEvent
 import de.rakhman.cooking.events.InstagramConvertedEvent
@@ -144,6 +146,14 @@ private fun AddForm(modifier: Modifier, initialTarget: Tab, editingRecipe: Recip
                 value = url,
                 onValueChange = { url = it },
                 label = { Text(stringResource(Res.string.url)) },
+                trailingIcon = if (url.matches(urlRegex)) {
+                    {
+                        val context = getContext()
+                        IconButton(onClick = { openUrl(url, context) }) {
+                            Icon(OpenInNewIcon, contentDescription = stringResource(Res.string.open_url))
+                        }
+                    }
+                } else null,
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth().padding(bottom = 14.dp),
                 keyboardOptions = KeyboardOptions(imeAction = Done),

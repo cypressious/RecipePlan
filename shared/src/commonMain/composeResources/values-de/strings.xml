@@ -1,5 +1,6 @@
 <resources>
     <string name="cancel">Abbrechen</string>
+    <string name="open_url">Link öffnen</string>
     <string name="confirm_delete_recipe">Rezept "%1$s" löschen?</string>
     <string name="recipe_deleted">"%1$s" gelöscht.</string>
     <string name="recipe_saved">"%1$s" gespeichert.</string>
