@@ -51,8 +51,7 @@ Kotlin Multiplatform app with Compose Multiplatform. Only two targets: Android a
 - `org.gradle.isolated-projects=true` is set, and the configuration cache is on. Build-script changes must stay
   compatible
   with both. Don't disable them as a workaround.
-- Renovate manages dependency versions in `gradle/libs.versions.toml`. Keep the Google API service libraries
-  (`google-api-services-sheets`, `-drive`) on the same client version suffix as `googleApiClient` (e.g. `-2.9.3`).
+- Renovate manages dependency versions in `gradle/libs.versions.toml`.
 - Always fix the IDE inspections in the code you change: run the IDE's `lint_files` on every changed file before
   finishing, and fix the warnings, weak warnings included. Suppress one with `@Suppress` and a short comment only when
   the flagged code is intentional. After a dependency change, the IDE reports unresolved references until the Gradle
