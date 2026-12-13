@@ -50,4 +50,5 @@
     <string name="converting_to_google_doc">Wird umgewandelt…</string>
     <string name="converted_to_google_doc">In Google Doc umgewandelt.</string>
     <string name="doc_sharing_failed">Google Doc erstellt, konnte aber nicht wie das Google Sheet geteilt werden.</string>
+    <string name="doc_shared_with_owner_only">Google Doc erstellt. Du darfst das Google Sheet nicht teilen, daher wurde das Doc nur mit dem Besitzer des Sheets geteilt.</string>
 </resources>

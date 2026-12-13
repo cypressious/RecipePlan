@@ -1,5 +1,6 @@
 package de.rakhman.cooking.backend
 
+import com.google.api.client.googleapis.json.GoogleJsonResponseException
 import com.google.api.client.http.ByteArrayContent
 import com.google.api.services.drive.Drive
 import com.google.api.services.drive.model.File
@@ -43,26 +44,34 @@ fun createGoogleDoc(drive: Drive, title: String, text: String, sourceUrl: String
 }
 
 /**
+ * Result of [copyPermissions].
+ *
+ * @property listError Why the permissions of the source file couldn't be read, or null if they could. If not null,
+ *   the file was only shared with the owners of the source file.
+ * @property copied How many permissions were created.
+ * @property failures The errors of the permissions that couldn't be created.
+ */
+class SharingResult(val listError: Exception?, val copied: Int, val failures: List<Exception>)
+
+/**
  * Shares [toFileId] with everybody [fromFileId] is shared with, using the same roles.
  * Ownership can't be transferred, so owners become writers. The current user is skipped as they own the new file.
- * Returns the errors of the permissions that could not be copied.
+ *
+ * Only users who may share [fromFileId] can read its permissions. For others (viewers, commenters, editors if the
+ * owner disabled sharing by editors), [toFileId] is only shared with the owners of [fromFileId], as writers.
  */
-fun copyPermissions(drive: Drive, fromFileId: String, toFileId: String): List<Exception> {
+fun copyPermissions(drive: Drive, fromFileId: String, toFileId: String): SharingResult {
     val ownEmail = drive.about().get().setFields("user(emailAddress)").execute().user?.emailAddress
 
-    val permissions = buildList {
-        var pageToken: String? = null
-        do {
-            val response = drive.permissions().list(fromFileId)
-                .setSupportsAllDrives(true)
-                .setFields("nextPageToken,permissions(type,role,emailAddress,domain,allowFileDiscovery,deleted)")
-                .setPageToken(pageToken)
-                .execute()
-            addAll(response.permissions.orEmpty())
-            pageToken = response.nextPageToken
-        } while (pageToken != null)
+    var listError: GoogleJsonResponseException? = null
+    val permissions = try {
+        listPermissions(drive, fromFileId)
+    } catch (e: GoogleJsonResponseException) {
+        listError = e
+        ownerPermissions(drive, fromFileId)
     }
 
+    var copied = 0
     val failures = mutableListOf<Exception>()
     for (permission in permissions) {
         if (permission.deleted == true) continue
@@ -87,12 +96,37 @@ fun copyPermissions(drive: Drive, fromFileId: String, toFileId: String): List<Ex
                 .setSupportsAllDrives(true)
                 .apply { if (isUserOrGroup) sendNotificationEmail = false }
                 .execute()
+            copied++
         } catch (e: Exception) {
             failures += e
         }
     }
-    return failures
+    return SharingResult(listError, copied, failures)
 }
+
+private fun listPermissions(drive: Drive, fileId: String): List<Permission> = buildList {
+    var pageToken: String? = null
+    do {
+        val response = drive.permissions().list(fileId)
+            .setSupportsAllDrives(true)
+            .setFields("nextPageToken,permissions(type,role,emailAddress,domain,allowFileDiscovery,deleted)")
+            .setPageToken(pageToken)
+            .execute()
+        addAll(response.permissions.orEmpty())
+        pageToken = response.nextPageToken
+    } while (pageToken != null)
+}
+
+/** The owners of [fileId] as permissions. Unlike the full permissions, the owners are visible to everybody with access. */
+private fun ownerPermissions(drive: Drive, fileId: String): List<Permission> =
+    drive.files().get(fileId)
+        .setSupportsAllDrives(true)
+        .setFields("owners(emailAddress)")
+        .execute()
+        .owners.orEmpty()
+        .mapNotNull { owner ->
+            owner.emailAddress?.let { Permission().setType("user").setRole("owner").setEmailAddress(it) }
+        }
 
 private fun escapeHtml(text: String): String = buildString(text.length) {
     for (c in text) {

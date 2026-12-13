@@ -51,4 +51,5 @@
     <string name="converting_to_google_doc">Converting…</string>
     <string name="converted_to_google_doc">Converted to Google Doc.</string>
     <string name="doc_sharing_failed">Google Doc created, but it could not be shared like the Google Sheet.</string>
+    <string name="doc_shared_with_owner_only">Google Doc created. You aren't allowed to share the Google Sheet, so the Doc was only shared with the Sheet's owner.</string>
 </resources>

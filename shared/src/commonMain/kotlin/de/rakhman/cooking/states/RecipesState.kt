@@ -162,22 +162,26 @@ private suspend fun convertInstagramToDoc(event: ConvertInstagramToDocEvent, ser
         val doc = createGoogleDoc(drive, title, post.caption, post.canonicalUrl)
 
         val spreadSheetsId = SettingsState.value()?.spreadSheetsId
-        val sharingFailed = if (spreadSheetsId != null) {
+        val message = if (spreadSheetsId != null) {
             try {
-                val failures = copyPermissions(drive, spreadSheetsId, doc.id)
-                failures.forEach { it.printStackTrace() }
-                failures.isNotEmpty()
+                val result = copyPermissions(drive, spreadSheetsId, doc.id)
+                result.listError?.printStackTrace()
+                result.failures.forEach { it.printStackTrace() }
+                when {
+                    result.failures.isNotEmpty() -> Res.string.doc_sharing_failed
+                    result.listError == null -> Res.string.converted_to_google_doc
+                    result.copied > 0 -> Res.string.doc_shared_with_owner_only
+                    else -> Res.string.doc_sharing_failed
+                }
             } catch (e: Exception) {
                 e.printStackTrace()
-                true
+                Res.string.doc_sharing_failed
             }
         } else {
-            false
+            Res.string.converted_to_google_doc
         }
 
-        NotificationEvent(
-            getString(if (sharingFailed) Res.string.doc_sharing_failed else Res.string.converted_to_google_doc)
-        ).emit()
+        NotificationEvent(getString(message)).emit()
         InstagramConvertedEvent(event.instagramUrl, doc.url, title).emit()
     } catch (e: Exception) {
         if (e is CancellationException) throw e

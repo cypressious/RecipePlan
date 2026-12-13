@@ -122,3 +122,8 @@ uses them:
   overall.
 - The Doc is created by uploading HTML with mime type `application/vnd.google-apps.document`; Drive converts it, so
   the Docs API is not needed. Its permissions are then copied from the spreadsheet.
+- Only users who may share a file can list its permissions (viewers, commenters and, if the owner disabled it, editors
+  get 403 `insufficientFilePermissions`). The file's `owners` are visible to everyone with access, so in that case the
+  Doc is only shared with the spreadsheet's owner.
+- `GoogleDocsExporterTest` fakes the Drive API with `MockHttpTransport` (included in `google-http-client`), answering
+  per method and path. Use the same approach to test other Drive or Sheets code without network or credentials.
