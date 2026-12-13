@@ -1,11 +1,10 @@
 package de.rakhman.cooking.ui
 
 import androidx.compose.animation.core.*
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -13,7 +12,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.*
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.*
 import de.rakhman.cooking.events.ReloadEvent
 import de.rakhman.cooking.navigation.LocalNavigator
 import de.rakhman.cooking.navigation.Screen
@@ -26,7 +24,6 @@ import io.sellmair.evas.compose.composeValue
 import io.sellmair.evas.compose.installEvas
 import io.sellmair.evas.emit
 import org.jetbrains.compose.resources.stringResource
-import org.jetbrains.compose.resources.vectorResource
 import recipeplan.shared.generated.resources.*
 
 @Composable
@@ -86,15 +83,14 @@ fun MyTopBar() {
 
                 IconButton(onClick = { navigator.navigate(Screen.Inspiration) }) {
                     Icon(
-                        imageVector = vectorResource(Res.drawable.dice_outline),
+                        imageVector = CasinoIcon,
                         contentDescription = stringResource(Res.string.inspiration),
-                        modifier = Modifier.padding(8.dp)
                     )
                 }
 
                 IconButton(onClick = { navigator.navigate(Screen.Settings) }) {
                     Icon(
-                        imageVector = Icons.Filled.Settings,
+                        imageVector = Icons.Outlined.Settings,
                         contentDescription = stringResource(Res.string.settings),
                     )
                 }
