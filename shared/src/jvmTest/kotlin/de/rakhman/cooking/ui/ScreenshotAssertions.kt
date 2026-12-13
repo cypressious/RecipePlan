@@ -10,7 +10,7 @@ import kotlin.math.abs
 import kotlin.test.fail
 
 /** How much a color channel (0–255) may differ before the pixel counts as different, e.g. for anti-aliasing. */
-private const val CHANNEL_TOLERANCE = 8
+internal const val CHANNEL_TOLERANCE = 8
 
 /** The share of pixels that may differ. */
 private const val MAX_DIFFERING_PIXELS_RATIO = 0.001
@@ -18,8 +18,8 @@ private const val MAX_DIFFERING_PIXELS_RATIO = 0.001
 /**
  * Compares the rendering of this node with the golden image `src/jvmTest/screenshots/[name].png`.
  *
- * Run `./gradlew :shared:jvmTest -PrecordScreenshots` to record or update the golden images. On a mismatch, the actual
- * image and a diff are written to `build/screenshot-failures`.
+ * Run `./gradlew :shared:screenshotTest -PrecordScreenshots` to record or update the golden images. On a mismatch,
+ * the actual image and a comparison image (see [comparisonImage]) are written to `build/screenshot-failures`.
  */
 fun SemanticsNodeInteraction.assertMatchesGolden(name: String) {
     val actual = captureToImage().toAwtImage()
@@ -32,52 +32,58 @@ fun SemanticsNodeInteraction.assertMatchesGolden(name: String) {
     }
 
     if (!golden.exists()) {
-        fail("There is no golden image $golden. Record it with ./gradlew :shared:jvmTest -PrecordScreenshots")
+        fail("There is no golden image $name.png. Record it with ./gradlew :shared:screenshotTest -PrecordScreenshots")
     }
     val expected = ImageIO.read(golden)
-    val failuresDir = File(systemProperty("screenshots.failures")).apply { mkdirs() }
-    val actualFile = File(failuresDir, "$name.png")
 
+    val difference: PixelDifference?
     val problem = if (expected.width != actual.width || expected.height != actual.height) {
-        "has the size ${actual.width}x${actual.height} instead of ${expected.width}x${expected.height}."
+        difference = null
+        "has the size ${actual.width}x${actual.height} instead of ${expected.width}x${expected.height}"
     } else {
-        val differing = differingPixels(expected, actual)
+        difference = PixelDifference(expected, actual)
         val allowed = (expected.width * expected.height * MAX_DIFFERING_PIXELS_RATIO).toInt()
-        if (differing.size <= allowed) return
-        val diffFile = File(failuresDir, "$name-diff.png")
-        ImageIO.write(diffImage(expected, differing), "png", diffFile)
-        "differs in ${differing.size} pixels, more than $allowed. The differing pixels are red in $diffFile."
+        if (difference.count <= allowed) return
+        "differs in ${difference.count} pixels, more than $allowed"
     }
 
+    val failuresDir = File(systemProperty("screenshots.failures")).apply { mkdirs() }
+    val actualFile = File(failuresDir, "$name.png")
+    val comparisonFile = File(failuresDir, "$name-comparison.png")
     ImageIO.write(actual, "png", actualFile)
+    ImageIO.write(comparisonImage(name, expected, actual, difference), "png", comparisonFile)
+    // Relative to the module directory, the test's working directory: the absolute path is inside the container.
+    val comparisonPath = comparisonFile.relativeTo(File("").absoluteFile).invariantSeparatorsPath
     fail(
-        "The screenshot $name $problem The actual image is $actualFile. If the change is intended, record the " +
-                "golden images with ./gradlew :shared:jvmTest -PrecordScreenshots"
+        "The screenshot $name $problem. Compare them in shared/$comparisonPath. If the change is intended, record " +
+                "the golden images with ./gradlew :shared:screenshotTest -PrecordScreenshots"
     )
 }
 
 private fun systemProperty(key: String): String =
     System.getProperty(key) ?: error("System property $key is not set. Run the tests with Gradle.")
 
-private fun differingPixels(expected: BufferedImage, actual: BufferedImage): List<Pair<Int, Int>> = buildList {
-    for (y in 0 until expected.height) {
-        for (x in 0 until expected.width) {
-            if (!similar(expected.getRGB(x, y), actual.getRGB(x, y))) add(x to y)
-        }
+/** The difference between two images of the same size: per pixel, the largest difference of a color channel. */
+internal class PixelDifference(expected: BufferedImage, actual: BufferedImage) {
+    val width = expected.width
+    val height = expected.height
+    private val magnitudes = IntArray(width * height) { i ->
+        val x = i % width
+        val y = i / width
+        channelDifference(expected.getRGB(x, y), actual.getRGB(x, y))
     }
+
+    /** The number of pixels that differ by more than [CHANNEL_TOLERANCE]. */
+    val count = magnitudes.count { it > CHANNEL_TOLERANCE }
+
+    /** The largest difference of a color channel, 0–255. */
+    val maxMagnitude = magnitudes.max()
+
+    fun magnitude(x: Int, y: Int) = magnitudes[y * width + x]
+
+    fun differs(x: Int, y: Int) = magnitude(x, y) > CHANNEL_TOLERANCE
+
+    private fun channelDifference(expected: Int, actual: Int): Int =
+        (0 until 32 step 8).maxOf { shift -> abs((expected shr shift and 0xFF) - (actual shr shift and 0xFF)) }
 }
 
-private fun similar(expected: Int, actual: Int): Boolean =
-    (0 until 32 step 8).all { shift -> abs((expected shr shift and 0xFF) - (actual shr shift and 0xFF)) <= CHANNEL_TOLERANCE }
-
-/** The expected image, faded, with the differing pixels in red. */
-private fun diffImage(expected: BufferedImage, differing: List<Pair<Int, Int>>): BufferedImage {
-    val diff = BufferedImage(expected.width, expected.height, BufferedImage.TYPE_INT_ARGB)
-    for (y in 0 until expected.height) {
-        for (x in 0 until expected.width) {
-            diff.setRGB(x, y, expected.getRGB(x, y) and 0x00FFFFFF or 0x40000000)
-        }
-    }
-    for ([x, y] in differing) diff.setRGB(x, y, 0xFFFF0000.toInt())
-    return diff
-}

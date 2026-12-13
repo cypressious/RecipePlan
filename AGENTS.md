@@ -9,9 +9,9 @@ are no longer true.
 
 ## Read this first
 
-- **Every push to `main` publishes the Android app to Google Play's alpha track**
-  (`.github/workflows/publish-android.yml`).
-  Work on a branch and don't push to `main` unless asked.
+- **Every push to `main` publishes the Android app to Google Play's alpha track** (job `publish-android` in
+  `.github/workflows/build.yml`, after the builds and tests succeed). Work on a branch and don't push to `main` unless
+  asked. Its `versionCode` is the workflow's run number + 10, so moving the job to another workflow needs care.
 - `settings.gradle.kts` sometimes has `include(":androidApp")` commented out locally to speed up desktop runs.
   Don't commit that.
 - Never commit `shared/src/jvmMain/resources/credentials.json`, `**/tokens/StoredCredential`, `recipe-keystore.jks`
@@ -37,21 +37,31 @@ Kotlin Multiplatform app with Compose Multiplatform. Only two targets: Android a
 
 ## Build and test
 
-- `./gradlew :shared:jvmTest` runs the tests. `InstagramExtractorNetworkTest` hits the real Instagram website.
-  If it fails, Instagram may have changed its markup; it is not necessarily a regression.
+- `./gradlew :shared:jvmTest` runs the tests except the screenshot tests. Test classes named `*NetworkTest` use real
+  websites, e.g. `InstagramExtractorNetworkTest` hits Instagram. If it fails, Instagram may have changed its markup; it
+  is not necessarily a regression. `-PskipNetworkTests` skips them.
 - `NavigatorTest` is a headless Compose UI test (`androidx.compose.ui.test.v2.runComposeUiTest`). Use the same setup
   for other UI behavior instead of running the desktop app, which talks to the real Google Sheet.
-- Screenshot tests call `assertMatchesGolden(name)` (`jvmTest/.../ui/ScreenshotAssertions.kt`), which compares
-  with `shared/src/jvmTest/screenshots/<name>.png`. Record or update them with
-  `./gradlew :shared:jvmTest -PrecordScreenshots`, then look at the PNGs before committing. On a mismatch, the
-  actual image and a diff are in `shared/build/screenshot-failures/`. Fonts render differently per OS, and the
-  goldens are recorded on Windows. Use a fixed size, `Density(1f)`, a fixed locale, a seeded `LocalRandom` and
-  semantics actions instead of touch input, which leaves pressed states in the image. `AppScreenshotTest` covers
-  every screen of the whole app in English and German; add a test there for a new screen.
+- Screenshot tests are test classes named `*ScreenshotTest`. They call `assertMatchesGolden(name)`
+  (`jvmTest/.../ui/ScreenshotAssertions.kt`), which compares with `shared/src/jvmTest/screenshots/<name>.png`.
+    - Text renders differently on every OS, so they only run in the Docker image in `docker/screenshot-tests`,
+      locally as well as on CI. `./gradlew :shared:screenshotTest` runs them there and fails if Docker isn't running.
+      Never record or compare golden images outside that container; `jvmTest` skips the screenshot tests.
+    - `./gradlew :shared:screenshotTest -PrecordScreenshots` records or updates the golden images. Look at the PNGs
+      before committing.
+    - On a mismatch, the actual image and `<name>-comparison.png` (expected, actual and a heatmap side by side) are
+      in `shared/build/screenshot-failures/`. On CI, they are the `screenshot-failures` artifact.
+    - Use a fixed size, `Density(1f)`, a fixed locale, a seeded `LocalRandom` and semantics actions instead of touch
+      input, which leaves pressed states in the image. `AppScreenshotTest` covers every screen of the whole app in
+      English and German; add a test there for a new screen.
+    - The container builds a copy of the files that git doesn't ignore, with only the golden images and
+      `shared/build/screenshot-failures` mounted. Changing the image (e.g. its base image digest) may change the
+      rendering and require recording again.
 - `./gradlew :desktopApp:hotRun --auto` (IDE run config "Desktop (hot reload)") starts the desktop app with Compose Hot
   Reload, recompiling and reloading on save, including changes in `shared`. Without `--auto`, reloads are manual.
   The app talks to the real Google Sheet.
-- `./gradlew :desktopApp:jar :androidApp:assembleDebug` matches what CI (`build.yml`) runs. CI does **not** run tests.
+- `./gradlew :desktopApp:jar :androidApp:assembleDebug :shared:jvmTest :shared:screenshotTest -PskipNetworkTests`
+  matches what CI (`build.yml`) runs. CI skips the network tests.
 - The Android build needs a full JDK 17 (with `jlink`). If `JAVA_HOME` points to IntelliJ's bundled JBR, the
   `JdkImageTransform` step fails with "jlink executable … does not exist". Run with a regular JDK instead, e.g.
   `JAVA_HOME=~/.jdks/temurin-17.x ./gradlew …`.
