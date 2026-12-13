@@ -15,6 +15,11 @@
       "matchUpdateTypes": ["minor", "patch"],
       "matchCurrentVersion": "!/^0/",
       "automerge": true
+    },
+    {
+      "description": "Cooldown for GitHub Actions, so a compromised release is likely found before it is locked",
+      "matchManagers": ["github-actions"],
+      "minimumReleaseAge": "7 days"
     }
   ]
 }

@@ -10,7 +10,7 @@ are no longer true.
 ## Read this first
 
 - **Every push to `main` publishes the Android app to Google Play's alpha track** (job `publish-android` in
-  `.github/workflows/build.yml`, after the builds and tests succeed). Work on a branch and don't push to `main` unless
+  `.github/workflows/build.yml`, after all other jobs succeed). Work on a branch and don't push to `main` unless
   asked. Its `versionCode` is the workflow's run number + 10, so moving the job to another workflow needs care.
 - `settings.gradle.kts` sometimes has `include(":androidApp")` commented out locally to speed up desktop runs.
   Don't commit that.
@@ -86,6 +86,12 @@ Kotlin Multiplatform app with Compose Multiplatform. Only two targets: Android a
 - CI and the screenshot container pass `-Dorg.gradle.configuration-cache.read-only=true`, because their builds start
   from scratch.
 - Renovate manages dependency versions in `gradle/libs.versions.toml`.
+- GitHub Actions are locked in `.github/workflows/actions.lock`, which `gh actions-lock` generates (install with
+  `gh extension install github/gh-actions-lock`); never edit it by hand. After changing a `uses:` in a workflow, run
+  `gh actions-lock` and commit the lockfile, or the `verify-actions-lock` CI job fails. Renovate updates the lockfile
+  itself, with a 7-day cooldown for actions.
+- The `zizmor` CI job lints the workflows for security problems. Fix its findings, or suppress one with an inline
+  `# zizmor: ignore[<audit>]` comment and a reason. Locally: `pip install zizmor`, then `zizmor .github/workflows`.
 - Always fix the IDE inspections in the code you change: run the IDE's `lint_files` on every changed file before
   finishing, and fix the warnings, weak warnings included. Suppress one with `@Suppress` and a short comment only when
   the flagged code is intentional. After a dependency change, the IDE reports unresolved references until the Gradle
