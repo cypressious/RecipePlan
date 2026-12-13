@@ -10,5 +10,5 @@ RUN apt-get update \
         git fontconfig fonts-dejavu-core libgl1 libx11-6 libxext6 libxrender1 libxtst6 libxi6 \
     && rm -rf /var/lib/apt/lists/*
 
-# Tells the Gradle build that it runs in this container, see shared/build.gradle.kts.
+# Tells the Gradle build that it runs in this container, see build-logic/.../ScreenshotTestsConventionPlugin.kt.
 ENV RECIPEPLAN_SCREENSHOT_CONTAINER=true

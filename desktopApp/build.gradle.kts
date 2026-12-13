@@ -1,25 +1,12 @@
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 
 plugins {
-    alias(libs.plugins.kotlinJvm)
-    alias(libs.plugins.composeMultiplatform)
-    alias(libs.plugins.composeCompiler)
-    alias(libs.plugins.hotReload)
-}
-
-kotlin {
-    compilerOptions {
-        freeCompilerArgs.add("-Xrender-internal-diagnostic-names")
-        freeCompilerArgs.add("-Xcontext-sensitive-resolution")
-        freeCompilerArgs.add("-Xname-based-destructuring=complete")
-        freeCompilerArgs.add("-Xexpect-actual-classes")
-        freeCompilerArgs.add("-Xcompanion-blocks")
-        progressiveMode = true
-    }
+    id("recipeplan.desktop-app")
+    id("org.jetbrains.compose.hot-reload")
 }
 
 dependencies {
-    implementation(projects.shared)
+    implementation(project(":shared"))
     implementation(libs.compose.desktop)
     implementation(libs.kotlinx.coroutines.swing)
     implementation(libs.evas)

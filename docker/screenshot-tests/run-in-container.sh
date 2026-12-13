@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Runs the screenshot tests in the container. The :shared:screenshotTest task starts it, see shared/build.gradle.kts.
+# Runs the screenshot tests in the container. The :shared:screenshotTest task starts it, see
+# build-logic/.../ScreenshotTestsConventionPlugin.kt.
 #
 # /src is the repository, mounted read-only. The build runs in a copy in /work, so that its output doesn't mix with
 # the host's. The golden images and the failures directory are mounted into /work, so that recorded images and
@@ -21,4 +22,5 @@ cd /work
 # A checkout on Windows may have CRLF line endings.
 sed -i 's/\r$//' gradlew
 chmod +x gradlew
-./gradlew --no-daemon --console=plain :shared:screenshotTest "$@"
+# /work is new for every run, so storing the configuration cache would be wasted work.
+./gradlew --no-daemon --console=plain -Dorg.gradle.configuration-cache.read-only=true :shared:screenshotTest "$@"

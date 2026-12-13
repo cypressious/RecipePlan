@@ -6,6 +6,10 @@ on:
   pull_request:
     branches: [ main ]
 
+env:
+  # The runners are ephemeral, so storing the configuration cache would be wasted work.
+  GRADLE_ARGS: -Dorg.gradle.configuration-cache.read-only=true
+
 jobs:
   build-jvm:
     runs-on: ubuntu-latest
@@ -23,7 +27,7 @@ jobs:
         run: chmod +x gradlew
 
       - name: Build JVM
-        run: ./gradlew :desktopApp:jar
+        run: ./gradlew $GRADLE_ARGS :desktopApp:jar
 
   build-android-debug:
     runs-on: ubuntu-latest
@@ -41,7 +45,7 @@ jobs:
         run: chmod +x gradlew
 
       - name: Build Android Debug
-        run: ./gradlew :androidApp:assembleDebug
+        run: ./gradlew $GRADLE_ARGS :androidApp:assembleDebug
 
   tests:
     runs-on: ubuntu-latest
@@ -59,7 +63,7 @@ jobs:
         run: chmod +x gradlew
 
       - name: Run tests
-        run: ./gradlew --continue :shared:jvmTest :shared:screenshotTest -PskipNetworkTests
+        run: ./gradlew $GRADLE_ARGS --continue :shared:jvmTest :shared:screenshotTest -PskipNetworkTests
 
       - name: Upload test reports
         if: failure()
@@ -110,7 +114,7 @@ jobs:
           sed -i -E "s/versionCode = [0-9]+/versionCode = $VERSION_CODE/" androidApp/build.gradle.kts
 
       - name: Build Android Release
-        run: ./gradlew :androidApp:bundleRelease
+        run: ./gradlew $GRADLE_ARGS :androidApp:bundleRelease
         env:
           SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}

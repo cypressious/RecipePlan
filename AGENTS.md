@@ -68,6 +68,23 @@ Kotlin Multiplatform app with Compose Multiplatform. Only two targets: Android a
 - `org.gradle.isolated-projects=true` is set, and the configuration cache is on. Build-script changes must stay
   compatible
   with both. Don't disable them as a workaround.
+- The build cache is on, but test tasks are never cached (`doNotCacheTests` in `build-logic/.../Conventions.kt`), so
+  they run again after a clean or a branch switch.
+- Shared build logic lives in the included build `build-logic`, as typed convention plugins in
+  `build-logic/conventions/src/main/kotlin/de/rakhman/cooking/buildlogic/`:
+    - `recipeplan.settings` (applied in `settings.gradle.kts`) sets the repositories (`FAIL_ON_PROJECT_REPOS`, so a
+      module can't add its own) and loads all ecosystem plugins once, in the settings class loader.
+    - `recipeplan.android-app`, `recipeplan.kmp-library` and `recipeplan.desktop-app` apply the Kotlin/Android and
+      Compose plugins and the common settings. The Android SDK levels are constants in `Conventions.kt`.
+    - `recipeplan.screenshot-tests` adds the screenshot test tasks, including `DockerScreenshotTest`.
+- The ecosystem plugins (AGP, Kotlin, Compose, SqlDelight…) are libraries in the version catalog and dependencies of
+  `build-logic/conventions`. Build scripts apply them by `id(...)` **without** a version; a version or
+  `alias(libs.plugins…)` fails because the plugin is already on the classpath. To use a new Gradle plugin, add it to
+  the catalog and to `build-logic/conventions/build.gradle.kts`. The `pluginManagement` repositories in
+  `settings.gradle.kts` resolve those dependencies, so keep them.
+- Reference other modules with `project(":shared")`; type-safe project accessors are off.
+- CI and the screenshot container pass `-Dorg.gradle.configuration-cache.read-only=true`, because their builds start
+  from scratch.
 - Renovate manages dependency versions in `gradle/libs.versions.toml`.
 - Always fix the IDE inspections in the code you change: run the IDE's `lint_files` on every changed file before
   finishing, and fix the warnings, weak warnings included. Suppress one with `@Suppress` and a short comment only when
@@ -76,8 +93,8 @@ Kotlin Multiplatform app with Compose Multiplatform. Only two targets: Android a
 
 ## Kotlin language settings
 
-These are set in `shared/build.gradle.kts` and `desktopApp/build.gradle.kts`, with `progressiveMode`. Write code that
-uses them:
+These are set for all modules in `configureKotlinLanguage` (`build-logic/.../Conventions.kt`), with `progressiveMode`.
+Write code that uses them:
 
 - `-Xname-based-destructuring=complete`: positional destructuring uses square brackets,
   `val [plan, shop] = pair` or `for ([key, value] in map)`. Parentheses mean name-based destructuring.

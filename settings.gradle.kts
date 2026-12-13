@@ -1,16 +1,11 @@
+// includeGroupAndSubgroups is incubating.
 @file:Suppress("UnstableApiUsage")
 
-rootProject.name = "RecipePlan"
-enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
-
 pluginManagement {
+    // The convention plugins. They also bring the ecosystem plugins (AGP, Kotlin, Compose…), see build-logic.
+    includeBuild("build-logic")
+    // Resolve the dependencies of the convention plugins, i.e. the ecosystem plugins.
     repositories {
-//        maven("https://repo.sellmair.io") {
-//            mavenContent {
-//                includeGroupAndSubgroups("org.jetbrains.kotlin")
-//            }
-//        }
-        mavenCentral()
         google {
             mavenContent {
                 includeGroupAndSubgroups("androidx")
@@ -18,33 +13,17 @@ pluginManagement {
                 includeGroupAndSubgroups("com.google")
             }
         }
+        mavenCentral()
         gradlePluginPortal()
-        mavenLocal()
     }
 }
 
 plugins {
-    id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
+    // Repositories, toolchains, and the class loader that all ecosystem plugins are loaded in.
+    id("recipeplan.settings")
 }
 
-dependencyResolutionManagement {
-    repositories {
-//        maven("https://repo.sellmair.io") {
-//            mavenContent {
-//                includeGroupAndSubgroups("org.jetbrains.kotlin")
-//            }
-//        }
-        google {
-            mavenContent {
-                includeGroupAndSubgroups("androidx")
-                includeGroupAndSubgroups("com.android")
-                includeGroupAndSubgroups("com.google")
-            }
-        }
-        mavenCentral()
-        mavenLocal()
-    }
-}
+rootProject.name = "RecipePlan"
 
 include(":shared")
 include(":androidApp")

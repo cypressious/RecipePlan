@@ -1,28 +1,13 @@
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-
 plugins {
-    alias(libs.plugins.androidApplication)
-    alias(libs.plugins.composeMultiplatform)
-    alias(libs.plugins.composeCompiler)
-    // Do NOT apply kotlin-android — AGP 9 has built-in Kotlin support
+    id("recipeplan.android-app")
 }
 
 android {
     namespace = "de.rakhman.cooking.app"
-    compileSdk {
-        version = release(37) { minorApiLevel = 1 }
-    }
-
     defaultConfig {
         applicationId = "de.rakhman.cooking"
-        minSdk = libs.versions.android.minSdk.get().toInt()
-        targetSdk = libs.versions.android.targetSdk.get().toInt()
         versionCode = 15
         versionName = "1.0"
-    }
-
-    buildFeatures {
-        compose = true
     }
 
     packaging {
@@ -59,28 +44,10 @@ android {
             }
         }
     }
-
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_11
-        targetCompatibility = JavaVersion.VERSION_11
-    }
 }
-
-kotlin {
-    compilerOptions {
-        jvmTarget.set(JvmTarget.JVM_11)
-        freeCompilerArgs.add("-Xrender-internal-diagnostic-names")
-        freeCompilerArgs.add("-Xcontext-sensitive-resolution")
-        freeCompilerArgs.add("-Xname-based-destructuring=complete")
-        freeCompilerArgs.add("-Xexpect-actual-classes")
-        freeCompilerArgs.add("-Xcompanion-blocks")
-        progressiveMode = true
-    }
-}
-
 
 dependencies {
-    implementation(projects.shared)
+    implementation(project(":shared"))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.evas)
