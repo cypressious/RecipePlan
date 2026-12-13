@@ -60,6 +60,11 @@ Kotlin Multiplatform app with Compose Multiplatform. Only two targets: Android a
 - `./gradlew :desktopApp:hotRun --auto` (IDE run config "Desktop (hot reload)") starts the desktop app with Compose Hot
   Reload, recompiling and reloading on save, including changes in `shared`. Without `--auto`, reloads are manual.
   The app talks to the real Google Sheet.
+- `.mcp.json` starts the Compose Hot Reload MCP server (`:desktopApp:hotMcpServer`). It finds the app started with
+  `hotRun` through its PID file (`desktopApp/build/run/main/main.pid`). Claude Code sets
+  `NoDefaultCurrentDirectoryInExePath=1` for child processes, so `cmd /c gradlew.bat` fails with "not found"; write
+  `.\gradlew.bat`. The hot-reload recompiler also runs `gradlew.bat` by bare name, so before starting `hotRun` from
+  an agent shell, clear the variable (`Remove-Item Env:NoDefaultCurrentDirectoryInExePath`), or reloads fail.
 - `./gradlew :desktopApp:jar :androidApp:assembleDebug :shared:jvmTest :shared:screenshotTest -PskipNetworkTests`
   matches what CI (`build.yml`) runs. CI skips the network tests.
 - The Android build needs a full JDK 17 (with `jlink`). If `JAVA_HOME` points to IntelliJ's bundled JBR, the

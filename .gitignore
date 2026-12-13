@@ -22,3 +22,4 @@ captures
 /.idea/uiDesigner.xml
 /.idea/deviceManager.xml
 .claude/worktrees
+CLAUDE.local.md
