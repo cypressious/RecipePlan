@@ -1,6 +1,10 @@
 package de.rakhman.cooking.backend
 
+import com.sun.net.httpserver.HttpExchange
+import com.sun.net.httpserver.HttpServer
 import kotlinx.coroutines.test.runTest
+import java.net.InetAddress
+import java.net.InetSocketAddress
 import kotlin.test.*
 import kotlin.time.Duration.Companion.minutes
 
@@ -20,6 +24,13 @@ class InstagramExtractorNetworkTest {
             assertFalse(post.caption.endsWith("\""), "Caption still ends with a quote: ${post.caption}")
             assertContains(post.caption, expectedSubstring, ignoreCase = true)
         }
+
+    @Test
+    fun shareLink() = assertCaptionFetched(
+        "https://www.instagram.com/share/IirOl4Cm3",
+        "DgYIfKOziBw",
+        "Cheeseburger",
+    )
 
     @Test
     fun onePotDal() = assertCaptionFetched(
@@ -56,6 +67,78 @@ class InstagramExtractorTest {
         assertNull(instagramShortcode("https://www.instagram.com/some.user/"))
         assertNull(instagramShortcode("https://www.example.com/reel/Ab_c1/"))
         assertNull(instagramShortcode("https://docs.google.com/document/d/abc/edit"))
+    }
+
+    @Test
+    fun shareLinks() {
+        assertTrue(isInstagramUrl("https://www.instagram.com/share/IirOl4Cm3"))
+        assertTrue(isInstagramShareUrl("https://instagram.com/share/reel/BAabc_1-2/"))
+        assertTrue(isInstagramShareUrl("https://www.instagram.com/share/p/BAabc"))
+        // The code of a share link isn't the post's shortcode.
+        assertNull(instagramShortcode("https://www.instagram.com/share/reel/BAabc/"))
+        assertFalse(isInstagramShareUrl("https://www.instagram.com/reel/DFOIm9cCMmk/"))
+        assertFalse(isInstagramShareUrl("https://www.example.com/share/IirOl4Cm3"))
+    }
+
+    /** Serves [handler] on a local server and returns its base URL to [block]. */
+    private fun withServer(handler: (HttpExchange) -> Unit, block: (String) -> Unit) {
+        val server = HttpServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0)
+        server.createContext("/") { exchange -> exchange.use(handler) }
+        server.start()
+        try {
+            block("http://127.0.0.1:${server.address.port}")
+        } finally {
+            server.stop(0)
+        }
+    }
+
+    private fun HttpExchange.redirect(location: String) {
+        responseHeaders.add("Location", location)
+        sendResponseHeaders(302, -1)
+    }
+
+    private fun HttpExchange.html(html: String) {
+        val bytes = html.toByteArray()
+        sendResponseHeaders(200, bytes.size.toLong())
+        responseBody.write(bytes)
+    }
+
+    @Test
+    fun shareLinkRedirectsToPost() = withServer({ exchange ->
+        when (exchange.requestURI.path) {
+            "/share/IirOl4Cm3" -> exchange.redirect("/intermediate")
+            "/intermediate" -> exchange.redirect("https://www.instagram.com/reel/DFOIm9cCMmk/?igsh=abc")
+            else -> exchange.sendResponseHeaders(404, -1)
+        }
+    }) { base ->
+        assertEquals(
+            "https://www.instagram.com/reel/DFOIm9cCMmk/?igsh=abc",
+            resolveRedirectsToInstagramPost("$base/share/IirOl4Cm3", "test"),
+        )
+    }
+
+    @Test
+    fun shareLinkRedirectsToLogin() = withServer({ exchange ->
+        exchange.redirect("https://www.instagram.com/accounts/login/?next=%2Freel%2FDFOIm9cCMmk%2F%3Figsh%3Dabc")
+    }) { base ->
+        assertEquals(
+            "https://www.instagram.com/reel/DFOIm9cCMmk/?igsh=abc",
+            resolveRedirectsToInstagramPost("$base/share/IirOl4Cm3", "test"),
+        )
+    }
+
+    @Test
+    fun shareLinkPageWithCanonicalUrl() = withServer({ exchange ->
+        exchange.html("""<html><head><meta property="og:url" content="https://www.instagram.com/p/Ab_c1/"></head></html>""")
+    }) { base ->
+        assertEquals("https://www.instagram.com/p/Ab_c1/", resolveRedirectsToInstagramPost("$base/share/x", "test"))
+    }
+
+    @Test
+    fun shareLinkWithoutPost() = withServer({ exchange ->
+        exchange.html("<html><head><title>Instagram</title></head></html>")
+    }) { base ->
+        assertNull(resolveRedirectsToInstagramPost("$base/share/x", "test"))
     }
 
     @Test

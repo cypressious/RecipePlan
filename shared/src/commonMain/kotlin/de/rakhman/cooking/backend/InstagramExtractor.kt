@@ -22,6 +22,8 @@ private val instagramUrlRegex =
 
 /** The kind ("reel", "p", "tv") and shortcode of an Instagram post URL, or null if it isn't one. */
 private fun parseInstagramUrl(url: String): Pair<String, String>? {
+    // In share links like /share/reel/XYZ, XYZ isn't the post's shortcode.
+    if (isInstagramShareUrl(url)) return null
     val match = instagramUrlRegex.find(url.trim()) ?: return null
     val kind = match.groupValues[1].lowercase().let { if (it == "reels") "reel" else it }
     return kind to match.groupValues[2]
@@ -29,7 +31,17 @@ private fun parseInstagramUrl(url: String): Pair<String, String>? {
 
 fun instagramShortcode(url: String): String? = parseInstagramUrl(url)?.second
 
-fun isInstagramUrl(url: String): Boolean = parseInstagramUrl(url) != null
+private val instagramShareUrlRegex =
+    Regex("""^https?://(?:www\.|m\.)?instagram\.com/share/(?:(?:reels?|p|tv)/)?[A-Za-z0-9_-]+""", RegexOption.IGNORE_CASE)
+
+/**
+ * Whether [url] is a share link like `https://www.instagram.com/share/IirOl4Cm3`. Instagram redirects these to the
+ * post, so its shortcode is only known after [resolveInstagramShareUrl].
+ */
+fun isInstagramShareUrl(url: String): Boolean = instagramShareUrlRegex.containsMatchIn(url.trim())
+
+/** Whether [url] is the URL of an Instagram post or a share link to one. */
+fun isInstagramUrl(url: String): Boolean = parseInstagramUrl(url) != null || isInstagramShareUrl(url)
 
 /** The post URL without tracking parameters, e.g. `https://www.instagram.com/reel/ABC/`. */
 fun canonicalInstagramUrl(url: String): String? =
@@ -49,7 +61,8 @@ private const val TIMEOUT_MILLIS = 15_000
  * independent strategies (see [extractCaption]). The first page yielding a caption wins.
  */
 suspend fun fetchInstagramCaption(url: String): InstagramPost = withContext(Dispatchers.IO) {
-    val [kind, code] = parseInstagramUrl(url) ?: throw IllegalArgumentException("Not an Instagram URL: $url")
+    val postUrl = if (isInstagramShareUrl(url)) resolveInstagramShareUrl(url) else url
+    val [kind, code] = parseInstagramUrl(postUrl) ?: throw IllegalArgumentException("Not an Instagram URL: $url")
     val canonicalUrl = "https://www.instagram.com/$kind/$code/"
 
     val attempts = listOf(
@@ -70,6 +83,89 @@ suspend fun fetchInstagramCaption(url: String): InstagramPost = withContext(Disp
         }
     }
     throw InstagramCaptionNotFoundException(url, failures)
+}
+
+class InstagramShareUrlNotResolvedException(url: String, details: List<String>) :
+    Exception("Could not find the post of $url (${details.joinToString("; ")})")
+
+private const val MAX_REDIRECTS = 10
+
+/**
+ * Finds the post URL a share link like `https://www.instagram.com/share/IirOl4Cm3` leads to, by following its
+ * redirects. Tries the same User-Agents as [fetchInstagramCaption], as Instagram answers clients differently.
+ */
+internal fun resolveInstagramShareUrl(url: String): String {
+    val failures = mutableListOf<String>()
+    for (userAgent in listOf(USER_AGENT_LINK_PREVIEW, USER_AGENT_BROWSER)) {
+        try {
+            resolveRedirectsToInstagramPost(url.trim(), userAgent)?.let { return it }
+            failures += "no post found with User-Agent ${userAgent.substringBefore(' ')}"
+        } catch (e: java.io.IOException) {
+            failures += e.toString()
+        }
+    }
+    throw InstagramShareUrlNotResolvedException(url, failures)
+}
+
+/**
+ * Follows the redirects of [url] until one leads to an Instagram post, and returns that post's URL. Stops at the
+ * first page that isn't a redirect, using its canonical URL if it is a post. Returns null if no post was found.
+ */
+internal fun resolveRedirectsToInstagramPost(url: String, userAgent: String): String? {
+    var current = url
+    repeat(MAX_REDIRECTS) {
+        val connection = URI(current).toURL().openConnection() as HttpURLConnection
+        try {
+            connection.instanceFollowRedirects = false
+            connection.connectTimeout = TIMEOUT_MILLIS
+            connection.readTimeout = TIMEOUT_MILLIS
+            connection.setRequestProperty("User-Agent", userAgent)
+            connection.setRequestProperty("Accept", "text/html,application/xhtml+xml")
+            connection.setRequestProperty("Accept-Language", "en-US,en;q=0.9")
+            val code = connection.responseCode
+            when (code) {
+                in 300..399 -> {
+                    val location = connection.getHeaderField("Location") ?: return null
+                    current = URI(current).resolve(location.trim()).toString()
+                    instagramPostUrlIn(current)?.let { return it }
+                }
+
+                in 200..299 -> {
+                    val html = connection.inputStream.use { it.readBytes().toString(Charsets.UTF_8) }
+                    val document = Ksoup.parse(html)
+                    return document.select("meta[property=og:url], link[rel=canonical]")
+                        .map { it.attr("content").ifBlank { it.attr("href") } }
+                        .firstNotNullOfOrNull(::instagramPostUrlIn)
+                }
+
+                else -> throw java.io.IOException("HTTP $code for $current")
+            }
+        } finally {
+            connection.disconnect()
+        }
+    }
+    return null
+}
+
+/**
+ * The post URL if [url] is one, or if it is a login page leading to one afterward, like
+ * `https://www.instagram.com/accounts/login/?next=%2Freel%2FABC%2F`.
+ */
+private fun instagramPostUrlIn(url: String): String? {
+    if (parseInstagramUrl(url) != null) return url
+    val uri = try {
+        URI(url)
+    } catch (_: java.net.URISyntaxException) {
+        return null
+    }
+    if (uri.host?.lowercase()?.endsWith("instagram.com") != true) return null
+    val next = uri.rawQuery?.split('&')
+        ?.map { it.split('=', limit = 2) }
+        ?.firstOrNull { it.size == 2 && it[0] == "next" }
+        ?.let { java.net.URLDecoder.decode(it[1], Charsets.UTF_8) }
+        ?: return null
+    val nextUrl = uri.resolve(next).toString()
+    return nextUrl.takeIf { parseInstagramUrl(it) != null }
 }
 
 private fun httpGet(url: String, userAgent: String): String {

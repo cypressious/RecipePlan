@@ -67,6 +67,8 @@ Kotlin Multiplatform app with Compose Multiplatform. Only two targets: Android a
   an agent shell, clear the variable (`Remove-Item Env:NoDefaultCurrentDirectoryInExePath`), or reloads fail.
 - `./gradlew :desktopApp:jar :androidApp:assembleDebug :shared:jvmTest :shared:screenshotTest -PskipNetworkTests`
   matches what CI (`build.yml`) runs. CI skips the network tests.
+- In Claude Code cloud sessions, the build needs `dl.google.com` (Google's Maven repo) in the network allowlist;
+  `maven.google.com` only redirects there.
 - The Android build needs a full JDK 17 (with `jlink`). If `JAVA_HOME` points to IntelliJ's bundled JBR, the
   `JdkImageTransform` step fails with "jlink executable … does not exist". Run with a regular JDK instead, e.g.
   `JAVA_HOME=~/.jdks/temurin-17.x ./gradlew …`.
@@ -163,6 +165,9 @@ Write code that uses them:
 - Instagram serves normal browsers only a JS shell without the caption. With the link-preview User-Agent
   `facebookexternalhit/1.1`, the full caption is in `og:description`/`description`/`og:title`, wrapped in boilerplate
   like `62K likes, 443 comments - user on DATE: "…".`
+- Share links (`instagram.com/share/<code>`, also `/share/reel/<code>`) don't contain the post's shortcode.
+  `resolveInstagramShareUrl` follows their redirects (`/share/X` → `/share/X/` → `/reel/<shortcode>/`); this works
+  with the link-preview User-Agent, while a browser User-Agent gets a 200 error page.
 - Post pages also embed **captions of the author's other posts** in JSON. Sources are therefore tried by priority
   (meta → JSON-LD → embedded JSON filtered by shortcode → embed-page DOM) instead of picking the longest candidate
   overall.
