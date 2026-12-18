@@ -34,6 +34,9 @@ fun instagramShortcode(url: String): String? = parseInstagramUrl(url)?.second
 fun isInstagramUrl(url: String): Boolean =
     parseInstagramUrl(url) != null || instagramShareUrlRegex.containsMatchIn(url.trim())
 
+internal fun parseResolvedInstagramShareUrl(url: String, resolvedUrl: String): Pair<String, String>? =
+    if (instagramShareUrlRegex.containsMatchIn(url.trim())) parseInstagramUrl(resolvedUrl) else null
+
 /** The post URL without tracking parameters, e.g. `https://www.instagram.com/reel/ABC/`. */
 fun canonicalInstagramUrl(url: String): String? =
     parseInstagramUrl(url)?.let { [kind, code] -> "https://www.instagram.com/$kind/$code/" }
@@ -62,7 +65,7 @@ suspend fun fetchInstagramCaption(url: String): InstagramPost = withContext(Disp
         for (userAgent in listOf(USER_AGENT_LINK_PREVIEW, USER_AGENT_BROWSER)) {
             try {
                 val page = httpGet(url.trim(), userAgent)
-                postUrl = parseInstagramUrl(page.url)
+                postUrl = parseResolvedInstagramShareUrl(url, page.url)
                 if (postUrl != null) {
                     resolvedSharePage = page
                     break

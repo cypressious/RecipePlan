@@ -60,6 +60,17 @@ class InstagramExtractorTest {
     }
 
     @Test
+    fun shareLinkResolution() {
+        assertEquals(
+            "reel" to "C5-swt9CX5h",
+            parseResolvedInstagramShareUrl(
+                "https://www.instagram.com/share/IirOl4Cm3",
+                "https://www.instagram.com/reel/C5-swt9CX5h/?igsh=MTM=",
+            ),
+        )
+    }
+
+    @Test
     fun canonicalUrl() {
         assertEquals(
             "https://www.instagram.com/reel/C5-swt9CX5h/",
