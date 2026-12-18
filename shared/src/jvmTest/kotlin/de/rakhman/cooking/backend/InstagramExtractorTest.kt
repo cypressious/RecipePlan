@@ -53,9 +53,21 @@ class InstagramExtractorTest {
         assertEquals("Ab_c1", instagramShortcode("http://www.instagram.com/p/Ab_c1/"))
         assertEquals("Ab_c1", instagramShortcode("https://www.instagram.com/some.user/reel/Ab_c1/"))
         assertEquals("Ab_c1", instagramShortcode("https://m.instagram.com/tv/Ab_c1"))
+        assertTrue(isInstagramUrl("https://www.instagram.com/share/IirOl4Cm3"))
         assertNull(instagramShortcode("https://www.instagram.com/some.user/"))
         assertNull(instagramShortcode("https://www.example.com/reel/Ab_c1/"))
         assertNull(instagramShortcode("https://docs.google.com/document/d/abc/edit"))
+    }
+
+    @Test
+    fun shareLinkResolution() {
+        assertEquals(
+            "reel" to "C5-swt9CX5h",
+            parseResolvedInstagramShareUrl(
+                "https://www.instagram.com/share/IirOl4Cm3",
+                "https://www.instagram.com/reel/C5-swt9CX5h/?igsh=MTM=",
+            ),
+        )
     }
 
     @Test

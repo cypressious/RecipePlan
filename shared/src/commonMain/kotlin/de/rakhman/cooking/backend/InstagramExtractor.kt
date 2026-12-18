@@ -19,6 +19,8 @@ class InstagramCaptionNotFoundException(url: String, details: List<String>) :
 
 private val instagramUrlRegex =
     Regex("""^https?://(?:www\.|m\.)?instagram\.com/(?:[A-Za-z0-9._]+/)?(reels?|p|tv)/([A-Za-z0-9_-]+)""", RegexOption.IGNORE_CASE)
+private val instagramShareUrlRegex =
+    Regex("""^https?://(?:www\.|m\.)?instagram\.com/share/[A-Za-z0-9_-]+(?:[/?#]|$)""", RegexOption.IGNORE_CASE)
 
 /** The kind ("reel", "p", "tv") and shortcode of an Instagram post URL, or null if it isn't one. */
 private fun parseInstagramUrl(url: String): Pair<String, String>? {
@@ -29,7 +31,11 @@ private fun parseInstagramUrl(url: String): Pair<String, String>? {
 
 fun instagramShortcode(url: String): String? = parseInstagramUrl(url)?.second
 
-fun isInstagramUrl(url: String): Boolean = parseInstagramUrl(url) != null
+fun isInstagramUrl(url: String): Boolean =
+    parseInstagramUrl(url) != null || instagramShareUrlRegex.containsMatchIn(url.trim())
+
+internal fun parseResolvedInstagramShareUrl(url: String, resolvedUrl: String): Pair<String, String>? =
+    if (instagramShareUrlRegex.containsMatchIn(url.trim())) parseInstagramUrl(resolvedUrl) else null
 
 /** The post URL without tracking parameters, e.g. `https://www.instagram.com/reel/ABC/`. */
 fun canonicalInstagramUrl(url: String): String? =
@@ -49,7 +55,29 @@ private const val TIMEOUT_MILLIS = 15_000
  * independent strategies (see [extractCaption]). The first page yielding a caption wins.
  */
 suspend fun fetchInstagramCaption(url: String): InstagramPost = withContext(Dispatchers.IO) {
-    val [kind, code] = parseInstagramUrl(url) ?: throw IllegalArgumentException("Not an Instagram URL: $url")
+    var postUrl = parseInstagramUrl(url)
+    var resolvedSharePage: HttpPage? = null
+    val failures = mutableListOf<String>()
+    if (postUrl == null) {
+        if (!instagramShareUrlRegex.containsMatchIn(url.trim())) {
+            throw IllegalArgumentException("Not an Instagram URL: $url")
+        }
+        for (userAgent in listOf(USER_AGENT_LINK_PREVIEW, USER_AGENT_BROWSER)) {
+            try {
+                val page = httpGet(url.trim(), userAgent)
+                postUrl = parseResolvedInstagramShareUrl(url, page.url)
+                if (postUrl != null) {
+                    resolvedSharePage = page
+                    break
+                }
+                failures += "share link resolved to ${page.url}"
+            } catch (e: java.io.IOException) {
+                failures += "$url: $e"
+            }
+        }
+    }
+
+    val [kind, code] = postUrl ?: throw InstagramCaptionNotFoundException(url, failures)
     val canonicalUrl = "https://www.instagram.com/$kind/$code/"
 
     val attempts = listOf(
@@ -58,11 +86,15 @@ suspend fun fetchInstagramCaption(url: String): InstagramPost = withContext(Disp
         "https://www.instagram.com/p/$code/embed/captioned/" to USER_AGENT_BROWSER,
     )
 
-    val failures = mutableListOf<String>()
+    resolvedSharePage?.let { page ->
+        val caption = extractCaption(page.html, shortcode = code)
+        if (caption != null) return@withContext InstagramPost(caption, canonicalUrl)
+        failures += "no caption in ${page.url}"
+    }
     for ([pageUrl, userAgent] in attempts) {
         ensureActive()
         try {
-            val caption = extractCaption(httpGet(pageUrl, userAgent), shortcode = code)
+            val caption = extractCaption(httpGet(pageUrl, userAgent).html, shortcode = code)
             if (caption != null) return@withContext InstagramPost(caption, canonicalUrl)
             failures += "no caption in $pageUrl"
         } catch (e: java.io.IOException) {
@@ -72,7 +104,9 @@ suspend fun fetchInstagramCaption(url: String): InstagramPost = withContext(Disp
     throw InstagramCaptionNotFoundException(url, failures)
 }
 
-private fun httpGet(url: String, userAgent: String): String {
+private data class HttpPage(val url: String, val html: String)
+
+private fun httpGet(url: String, userAgent: String): HttpPage {
     val connection = URI(url).toURL().openConnection() as HttpURLConnection
     try {
         connection.instanceFollowRedirects = true
@@ -83,7 +117,10 @@ private fun httpGet(url: String, userAgent: String): String {
         connection.setRequestProperty("Accept-Language", "en-US,en;q=0.9")
         val code = connection.responseCode
         if (code !in 200..299) throw java.io.IOException("HTTP $code")
-        return connection.inputStream.use { it.readBytes().toString(Charsets.UTF_8) }
+        return HttpPage(
+            connection.url.toString(),
+            connection.inputStream.use { it.readBytes().toString(Charsets.UTF_8) },
+        )
     } finally {
         connection.disconnect()
     }
