@@ -53,6 +53,7 @@ class InstagramExtractorTest {
         assertEquals("Ab_c1", instagramShortcode("http://www.instagram.com/p/Ab_c1/"))
         assertEquals("Ab_c1", instagramShortcode("https://www.instagram.com/some.user/reel/Ab_c1/"))
         assertEquals("Ab_c1", instagramShortcode("https://m.instagram.com/tv/Ab_c1"))
+        assertTrue(isInstagramUrl("https://www.instagram.com/share/IirOl4Cm3"))
         assertNull(instagramShortcode("https://www.instagram.com/some.user/"))
         assertNull(instagramShortcode("https://www.example.com/reel/Ab_c1/"))
         assertNull(instagramShortcode("https://docs.google.com/document/d/abc/edit"))
