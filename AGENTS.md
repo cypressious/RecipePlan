@@ -69,6 +69,8 @@ Kotlin Multiplatform app with Compose Multiplatform. Only two targets: Android a
   matches what CI (`build.yml`) runs. CI skips the network tests.
 - In Claude Code cloud sessions, the build needs `dl.google.com` (Google's Maven repo) in the network allowlist;
   `maven.google.com` only redirects there.
+- Gradle retries downloads on 429 and 5xx; `gradle.properties` raises its internal retry count and backoff
+  (`org.gradle.internal.network.retry.*`), as Maven Central rate-limits CI runners.
 - The Android build needs a full JDK 17 (with `jlink`). If `JAVA_HOME` points to IntelliJ's bundled JBR, the
   `JdkImageTransform` step fails with "jlink executable … does not exist". Run with a regular JDK instead, e.g.
   `JAVA_HOME=~/.jdks/temurin-17.x ./gradlew …`.
