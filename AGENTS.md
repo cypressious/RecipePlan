@@ -69,6 +69,8 @@ Kotlin Multiplatform app with Compose Multiplatform. Only two targets: Android a
   matches what CI (`build.yml`) runs. CI skips the network tests.
 - In Claude Code cloud sessions, the build needs `dl.google.com` (Google's Maven repo) in the network allowlist;
   `maven.google.com` only redirects there.
+- Gradle retries downloads on 429 and 5xx; `gradle.properties` raises its internal retry count and backoff
+  (`org.gradle.internal.network.retry.*`), as Maven Central rate-limits CI runners.
 - The Android build needs a full JDK 17 (with `jlink`). If `JAVA_HOME` points to IntelliJ's bundled JBR, the
   `JdkImageTransform` step fails with "jlink executable … does not exist". Run with a regular JDK instead, e.g.
   `JAVA_HOME=~/.jdks/temurin-17.x ./gradlew …`.
@@ -90,6 +92,9 @@ Kotlin Multiplatform app with Compose Multiplatform. Only two targets: Android a
   the catalog and to `build-logic/conventions/build.gradle.kts`. The `pluginManagement` repositories in
   `settings.gradle.kts` resolve those dependencies, so keep them.
 - Reference other modules with `project(":shared")`; type-safe project accessors are off.
+- CI caches Gradle User Home with `gradle/actions/setup-gradle` (default "enhanced" provider, free for public repos),
+  which keys the cache per job. Don't go back to setup-java's `cache: gradle` or `cache-provider: basic`: they share
+  one entry between all jobs, so jobs with other dependencies (e.g. Android) download them on every run.
 - CI and the screenshot container pass `-Dorg.gradle.configuration-cache.read-only=true`, because their builds start
   from scratch.
 - Renovate manages dependency versions in `gradle/libs.versions.toml`.
