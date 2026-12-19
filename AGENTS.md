@@ -92,6 +92,9 @@ Kotlin Multiplatform app with Compose Multiplatform. Only two targets: Android a
   the catalog and to `build-logic/conventions/build.gradle.kts`. The `pluginManagement` repositories in
   `settings.gradle.kts` resolve those dependencies, so keep them.
 - Reference other modules with `project(":shared")`; type-safe project accessors are off.
+- CI caches Gradle User Home with `gradle/actions/setup-gradle` (default "enhanced" provider, free for public repos),
+  which keys the cache per job. Don't go back to setup-java's `cache: gradle` or `cache-provider: basic`: they share
+  one entry between all jobs, so jobs with other dependencies (e.g. Android) download them on every run.
 - CI and the screenshot container pass `-Dorg.gradle.configuration-cache.read-only=true`, because their builds start
   from scratch.
 - Renovate manages dependency versions in `gradle/libs.versions.toml`.
