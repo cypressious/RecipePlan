@@ -6,6 +6,13 @@ on:
   pull_request:
     branches: [ main ]
 
+# A newer push cancels the older run, so the older run can't publish a lower versionCode to Play after the newer one
+# (Play rejects that). It has to be at workflow level: a job-level group on publish-android would cancel whichever
+# publish job started first, which can be the newer run's.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
