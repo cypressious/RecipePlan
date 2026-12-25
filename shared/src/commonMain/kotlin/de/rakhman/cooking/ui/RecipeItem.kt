@@ -16,6 +16,7 @@ import androidx.compose.ui.text.style.*
 import androidx.compose.ui.unit.*
 import de.rakhman.cooking.getContext
 import de.rakhman.cooking.openUrl
+import de.rakhman.cooking.siteName
 import de.rakhman.cooking.states.RecipeDto
 import org.jetbrains.compose.resources.pluralStringResource
 import recipeplan.shared.generated.resources.*
@@ -62,7 +63,7 @@ fun RecipeItem(
                         }
 
                         Text(
-                            text = it,
+                            text = siteName(it),
                             maxLines = 1,
                             fontSize = 14.sp,
                             overflow = TextOverflow.Ellipsis,

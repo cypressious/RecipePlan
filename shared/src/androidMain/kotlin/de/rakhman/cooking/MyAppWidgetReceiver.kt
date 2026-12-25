@@ -122,7 +122,7 @@ class MyAppWidget : GlanceAppWidget() {
                             )
                             if (url != null) {
                                 Text(
-                                    text = url,
+                                    text = siteName(url),
                                     maxLines = 1,
                                     style = TextStyle(color = GlanceTheme.colors.secondary)
                                 )
