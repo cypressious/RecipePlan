@@ -13,12 +13,15 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.coroutineScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.google.android.gms.auth.api.identity.Identity
+import com.google.android.gms.common.api.ApiException
 import de.rakhman.cooking.backend.GoogleServices
 import de.rakhman.cooking.backend.buildGoogleServices
 import de.rakhman.cooking.database.DriverFactory
 import de.rakhman.cooking.events.ErrorEvent
 import de.rakhman.cooking.events.ReloadEvent
+import de.rakhman.cooking.events.SignInEvent
 import de.rakhman.cooking.navigation.requestAddSharedText
+import de.rakhman.cooking.states.SignInState
 import de.rakhman.cooking.states.launchRecipesState
 import de.rakhman.cooking.ui.App
 import io.sellmair.evas.Events
@@ -65,24 +68,41 @@ class MainActivity : ComponentActivity() {
         super.onActivityResult(requestCode, resultCode, data)
 
         if (requestCode == REQUEST_CODE_AUTHZ) {
-            val authorizationResult = Identity
-                .getAuthorizationClient(this)
-                .getAuthorizationResultFromIntent(data)
+            val authorizationResult = try {
+                Identity.getAuthorizationClient(this).getAuthorizationResultFromIntent(data)
+            } catch (e: ApiException) {
+                // Also thrown if the user cancels the prompt.
+                Log.w("MainActivity", "Sign-in failed or was cancelled.", e)
+                states.setState(SignInState, SignInState.Required)
+                return
+            }
             Log.d("MainActivity", "onActivityResult, completing servicesDeferred.")
             servicesDeferred.complete(buildGoogleServices(authorizationResult.toCredentials()))
         }
     }
 
+    private suspend fun signIn() {
+        states.setState(SignInState, SignInState.NotRequired)
+        when (val outcome = handleAuthz()) {
+            is AuthzOutcome.Authorized -> {
+                Log.d("MainActivity", "authZ successful, completing servicesDeferred.")
+                servicesDeferred.complete(buildGoogleServices(outcome.result.toCredentials()))
+            }
+
+            // Continues in onActivityResult.
+            AuthzOutcome.PromptShown -> Unit
+            AuthzOutcome.Failed -> states.setState(SignInState, SignInState.Required)
+        }
+    }
+
     private fun launchStateHandler(database: Database) {
         lifecycle.coroutineScope.launch {
-            launch {
-                val authorizationResult = handleAuthz().await() ?: return@launch
-                Log.d("MainActivity", "authZ successful, completing servicesDeferred.")
-                servicesDeferred.complete(buildGoogleServices(authorizationResult.toCredentials()))
-            }
+            launch { signIn() }
 
             withContext(Dispatchers.Main + events + states) {
                 launchRecipesState(database, servicesDeferred, this@MainActivity)
+
+                collectEventsAsync<SignInEvent> { signIn() }
 
                 collectEventsAsync<ErrorEvent> {
                     Toast.makeText(this@MainActivity, it.e.toString(), Toast.LENGTH_LONG).show()

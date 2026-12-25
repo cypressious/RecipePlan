@@ -32,6 +32,9 @@ class SpreadsheetIdChangedEvent(val id: String?) : Event
 
 object CreateSpreadsheetEvent : Event
 
+/** Requests showing Google's sign-in prompt again. Only used on Android. */
+object SignInEvent : Event
+
 /** The user clicked [tab] in the bottom bar. */
 class ChangeScreenEvent(val tab: Tab) : Event
 

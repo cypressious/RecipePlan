@@ -38,6 +38,8 @@
     <string name="add_to_bring">Add to Bring</string>
     <string name="search">Search</string>
     <string name="clear_search">Clear search</string>
+    <string name="sign_in">Sign in</string>
+    <string name="sign_in_required">Sign in with Google to load and save your recipes.</string>
     <string name="sign_out">Sign out</string>
     <string name="back">Back</string>
     <string name="inspiration">Inspiration</string>

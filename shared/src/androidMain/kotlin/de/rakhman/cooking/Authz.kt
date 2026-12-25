@@ -19,36 +19,49 @@ import java.util.*
 const val REQUEST_CODE_AUTHZ = 12
 const val TAG = "AUTHZ"
 
+sealed interface AuthzOutcome {
+    class Authorized(val result: AuthorizationResult) : AuthzOutcome
+
+    /** Google's prompt is shown. Its result is delivered to the activity with [REQUEST_CODE_AUTHZ]. */
+    data object PromptShown : AuthzOutcome
+    data object Failed : AuthzOutcome
+}
+
+/** Only shows Google's prompt if [context] is an [Activity]. */
 context(context: Context)
-fun handleAuthz(): CompletableDeferred<AuthorizationResult?> {
-    val deferred = CompletableDeferred<AuthorizationResult?>()
+suspend fun handleAuthz(): AuthzOutcome {
+    val deferred = CompletableDeferred<AuthzOutcome>()
     Identity.getAuthorizationClient(context)
         .authorize(getAuthzRequest())
         .addOnSuccessListener { authorizationResult ->
-            if (authorizationResult.hasResolution()) {
-                // Access needs to be granted by the user
-                val pendingIntent = authorizationResult.pendingIntent!!
-                try {
-                    if (context is Activity) {
-                        context.startIntentSenderForResult(
-                            pendingIntent.intentSender,
-                            REQUEST_CODE_AUTHZ, null, 0, 0, 0, null
-                        )
-                    }
-                    deferred.complete(null)
-                } catch (e: SendIntentException) {
-                    Log.e(TAG, "Couldn't start Authorization UI: " + e.localizedMessage)
+            deferred.complete(
+                if (authorizationResult.hasResolution()) {
+                    // Access needs to be granted by the user
+                    showPrompt(authorizationResult)
+                } else {
+                    AuthzOutcome.Authorized(authorizationResult)
                 }
-            } else {
-                deferred.complete(authorizationResult)
-            }
+            )
         }
         .addOnFailureListener { e ->
             Log.e(TAG, "Failed to authorize", e)
-            deferred.complete(null)
+            deferred.complete(AuthzOutcome.Failed)
         }
 
-    return deferred
+    return deferred.await()
+}
+
+context(context: Context)
+private fun showPrompt(authorizationResult: AuthorizationResult): AuthzOutcome {
+    val pendingIntent = authorizationResult.pendingIntent
+    if (context !is Activity || pendingIntent == null) return AuthzOutcome.Failed
+    return try {
+        context.startIntentSenderForResult(pendingIntent.intentSender, REQUEST_CODE_AUTHZ, null, 0, 0, 0, null)
+        AuthzOutcome.PromptShown
+    } catch (e: SendIntentException) {
+        Log.e(TAG, "Couldn't start Authorization UI", e)
+        AuthzOutcome.Failed
+    }
 }
 
 context(context: Context)

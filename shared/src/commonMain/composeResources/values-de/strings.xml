@@ -37,6 +37,8 @@
     <string name="add_to_bring">Zu Bring hinzufügen</string>
     <string name="search">Suchen</string>
     <string name="clear_search">Suche leeren</string>
+    <string name="sign_in">Anmelden</string>
+    <string name="sign_in_required">Melde dich bei Google an, um deine Rezepte zu laden und zu speichern.</string>
     <string name="sign_out">Abmelden</string>
     <string name="back">Zurück</string>
     <string name="inspiration">Inspiration</string>

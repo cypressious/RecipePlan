@@ -3,6 +3,7 @@ package de.rakhman.cooking.ui
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -91,7 +92,12 @@ fun App() {
         CompositionLocalProvider(LocalNavigator provides navigator) {
             val isTabRoot = currentScreen == navigator.currentTab.screen
             Scaffold(
-                topBar = { MyTopBar() },
+                topBar = {
+                    Column {
+                        MyTopBar()
+                        SignInBanner()
+                    }
+                },
                 bottomBar = { if (currentScreen != Settings) MyBottomBar() },
                 floatingActionButton = {
                     AnimatedVisibility(
