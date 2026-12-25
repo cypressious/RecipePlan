@@ -8,6 +8,8 @@
     <string name="recipe_added_to_plan">"%1$s" zum Plan hinzugefügt.</string>
     <string name="recipe_added_to_shop">"%1$s" zur Einkaufsliste hinzugefügt.</string>
     <string name="recipe_removed_from_plan">"%1$s" vom Plan entfernt.</string>
+    <string name="recipe_cooked">"%1$s" als gekocht markiert.</string>
+    <string name="undo">Rückgängig</string>
     <string name="recipe_removed_from_shop">"%1$s" von Einkaufsliste entfernt.</string>
     <string name="create_new_sheet">Neues Google Sheet erstellen</string>
     <string name="or_enter_existing_id">Oder existierende ID eingeben</string>

@@ -20,6 +20,7 @@ import de.rakhman.cooking.events.*
 import de.rakhman.cooking.navigation.NavigationRequest
 import de.rakhman.cooking.navigation.Screen
 import de.rakhman.cooking.navigation.Tab
+import de.rakhman.cooking.repositories.CounterChange
 import de.rakhman.cooking.repositories.DatabaseRepository
 import de.rakhman.cooking.repositories.SHEET_NAME_PLAN
 import de.rakhman.cooking.repositories.SHEET_NAME_RECIPES
@@ -28,6 +29,9 @@ import de.rakhman.cooking.updateWidget
 import io.sellmair.evas.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 import recipeplan.shared.generated.resources.*
 
@@ -90,7 +94,10 @@ class RecipeContext(
     val database: DatabaseRepository,
     val sheets: SheetsRepository,
     val platformContext: PlatformContext
-)
+) {
+    val planMutex = Mutex()
+    val syncMutex = Mutex()
+}
 
 fun CoroutineScope.launchRecipesState(
     database: Database,
@@ -217,21 +224,36 @@ private fun CoroutineScope.launchRecipesStateInternal() = launch {
     collectEventsAsyncCatchingErrors<DeleteEvent> { setDeleted(it.id) }
     collectEventsAsyncCatchingErrors<AddEvent> { addRecipe(it.title, it.url, it.target, it.tags) }
     collectEventsAsyncCatchingErrors<UpdateEvent> { updateRecipe(it.id, it.title, it.url, it.tags) }
-    collectEventsAsyncCatchingErrors<AddToPlanEvent> {
-        updatePlanAndShop(addIdToPlan = it.id, removeIdFromShop = it.id)
+    collectEventsAsyncCatchingErrors<AddToPlanEvent> { event ->
+        changePlanAndShop(message = recipeMessage(Res.string.recipe_added_to_plan, event.id).takeIf { event.notify }) {
+            PlanAndShop(plan = (it.plan + event.id).distinct(), shop = it.shop - event.id)
+        }
     }
-    collectEventsAsyncCatchingErrors<RemoveFromPlanEvent> {
-        updatePlanAndShop(removeIdFromPlan = it.id, incrementCounter = it.incrementCounter)
+    collectEventsAsyncCatchingErrors<RemoveFromPlanEvent> { event ->
+        val message = if (event.cooked) Res.string.recipe_cooked else Res.string.recipe_removed_from_plan
+        changePlanAndShop(
+            message = recipeMessage(message, event.id),
+            cookedId = event.id.takeIf { event.cooked },
+        ) {
+            it.copy(plan = it.plan - event.id)
+        }
     }
-    collectEventsAsyncCatchingErrors<AddToShopEvent> {
-        updatePlanAndShop(addIdToShop = it.id)
+    collectEventsAsyncCatchingErrors<AddToShopEvent> { event ->
+        changePlanAndShop(message = recipeMessage(Res.string.recipe_added_to_shop, event.id).takeIf { event.notify }) {
+            it.copy(shop = (it.shop + event.id).distinct())
+        }
     }
-    collectEventsAsyncCatchingErrors<RemoveFromShopEvent> {
-        updatePlanAndShop(removeIdFromShop = it.id)
+    collectEventsAsyncCatchingErrors<RemoveFromShopEvent> { event ->
+        changePlanAndShop(message = recipeMessage(Res.string.recipe_removed_from_shop, event.id)) {
+            it.copy(shop = it.shop - event.id)
+        }
     }
     collectEventsAsyncCatchingErrors<TransferAllToPlanEvent> {
-        transferAllToPlan()
+        changePlanAndShop(message = getString(Res.string.all_items_transferred_to_plan)) {
+            PlanAndShop(plan = (it.plan + it.shop).distinct(), shop = emptyList())
+        }
     }
+    collectEventsAsyncCatchingErrors<UndoPlanChangeEvent> { undoPlanChange(it.change) }
 
     ReloadEvent.emit()
 }
@@ -265,78 +287,53 @@ private suspend fun setDeleted(id: Long) {
     syncWithSheets()
 }
 
+private suspend fun recipeMessage(message: StringResource, recipeId: Long): String? =
+    (RecipesState.value() as? Success)?.byId?.get(recipeId)?.let { getString(message, it.title) }
+
+/**
+ * Applies [change] to the plan and shopping list, and raises the counter of the recipe [cookedId]. Once that is saved,
+ * shows [message] with an undo button.
+ */
 context(c: RecipeContext)
-private suspend fun transferAllToPlan() {
-    val state = RecipesState.value()
-    if (state is Success && state.shop.isNotEmpty()) {
-        // Create new plan with all shop items added
-        val newPlan = (state.plan + state.shop).distinct()
-        // Empty the shop
-        val newShop = emptyList<Long>()
-        
-        // Update state optimistically
-        RecipesState.set(RecipesState.Success(state.recipes, newPlan, newShop))
-        
-        // Update remote state
-        withContext(Dispatchers.IO) {
-            c.sheets.updatePlanAndShop(
-                newPlan = newPlan,
-                newShop = newShop,
-                idToIncrementCounter = null
-            )
-        }
-        
-        // Show notification
-        NotificationEvent(getString(Res.string.all_items_transferred_to_plan)).emitAsync()
-        
-        // Sync with sheets
-        syncWithSheets()
+private suspend fun changePlanAndShop(
+    message: String?,
+    cookedId: Long? = null,
+    change: (PlanAndShop) -> PlanAndShop,
+) {
+    changePlanAndShopOptimistically(change)
+    val planChange = savePlanAndShop(change, cookedId?.let { CounterChange(it, 1) })
+    if (message != null) {
+        NotificationEvent(message, UndoPlanChangeEvent(planChange).takeUnless { planChange.isEmpty }).emitAsync()
     }
+    syncWithSheets()
 }
 
 context(c: RecipeContext)
-private suspend fun updatePlanAndShop(
-    addIdToPlan: Long? = null,
-    addIdToShop: Long? = null,
-    removeIdFromPlan: Long? = null,
-    removeIdFromShop: Long? = null,
-    updateStateOptimistically: Boolean = true,
-    incrementCounter: Boolean = false,
-) {
-    fun newPlanAndShop(
-        plan: List<Long>,
-        shop: List<Long>,
-    ): Pair<List<Long>, List<Long>> {
-        fun List<Long>.updatePlan(addId: Long?, removeId: Long?): List<Long> {
-            return buildList {
-                this@updatePlan.filterTo(this) { id -> id != removeId && id != ID_TEMPORARY }
-                addId?.let { add(it) }
-            }.distinct()
-        }
-
-        val newPlan = plan.updatePlan(addIdToPlan, removeIdFromPlan)
-        val newShop = shop.updatePlan(addIdToShop, removeIdFromShop)
-        return Pair(newPlan, newShop)
-    }
-
-    if (updateStateOptimistically) {
-        val state = RecipesState.value()
-        if (state is Success) {
-            val [newPlan, newShop] = newPlanAndShop(state.plan, state.shop)
-            RecipesState.set(RecipesState.Success(state.recipes, newPlan, newShop))
-        }
-    }
-
-    withContext(Dispatchers.IO) {
-        val [oldPlan, oldShop] = c.sheets.getPlanAndShop()
-        val [newPlan, newShop] = newPlanAndShop(oldPlan, oldShop)
-
-        c.sheets.updatePlanAndShop(
-            newPlan = newPlan,
-            newShop = newShop,
-            idToIncrementCounter = removeIdFromPlan.takeIf { incrementCounter })
-    }
+private suspend fun undoPlanChange(planChange: PlanChange) {
+    changePlanAndShopOptimistically(planChange::undoIn)
+    savePlanAndShop(planChange::undoIn, planChange.cookedId?.let { CounterChange(it, -1) })
     syncWithSheets()
+}
+
+private suspend fun changePlanAndShopOptimistically(change: (PlanAndShop) -> PlanAndShop) {
+    val state = RecipesState.value() as? Success ?: return
+    val changed = change(PlanAndShop(state.plan, state.shop))
+    RecipesState.set(RecipesState.Success(state.recipes, changed.plan, changed.shop))
+}
+
+/** Applies [change] to the plan and shopping list in the Sheet, which may differ from those shown. */
+context(c: RecipeContext)
+private suspend fun savePlanAndShop(
+    change: (PlanAndShop) -> PlanAndShop,
+    counterChange: CounterChange? = null,
+): PlanChange = withContext(Dispatchers.IO) {
+    // Otherwise, a change made between reading and writing, e.g. by ticking two recipes quickly, would be lost.
+    c.planMutex.withLock {
+        val before = c.sheets.getPlanAndShop()
+        val after = change(before)
+        c.sheets.updatePlanAndShop(after, counterChange)
+        PlanChange(before, after, cookedId = counterChange?.recipeId)
+    }
 }
 
 context(c: RecipeContext)
@@ -377,17 +374,10 @@ private suspend fun addRecipe(title: String, url: String?, target: Tab, tags: Se
         val id = c.sheets.getNewId()
         c.sheets.updateRecipe(id, title, url, tags)
 
-        if (target == Shop) {
-            updatePlanAndShop(
-                addIdToShop = id,
-                updateStateOptimistically = false
-            )
-        } else if (target == Plan) {
-            updatePlanAndShop(
-                addIdToPlan = id,
-                removeIdFromShop = null,
-                updateStateOptimistically = false
-            )
+        when (target) {
+            Shop -> savePlanAndShop({ it.copy(shop = it.shop + id) })
+            Plan -> savePlanAndShop({ it.copy(plan = it.plan + id) })
+            else -> Unit
         }
     }
 
@@ -396,16 +386,21 @@ private suspend fun addRecipe(title: String, url: String?, target: Tab, tags: Se
 
 context(c: RecipeContext)
 suspend fun syncWithSheets() = withContext(Dispatchers.IO) {
-    val recipesDeferred = async { c.sheets.getRecipes() }
-    val planDeferred = async { c.sheets.getPlanAndShop() }
+    // Otherwise, a slow sync could overwrite the result of a later one.
+    c.syncMutex.withLock {
+        val recipesDeferred = async { c.sheets.getRecipes() }
+        val planDeferred = async { c.sheets.getPlanAndShop() }
 
-    val recipes = recipesDeferred.await()
-    val [plan, shop] = planDeferred.await()
+        val recipes = recipesDeferred.await()
+        val planAndShop = planDeferred.await()
+        val plan = planAndShop.plan
+        val shop = planAndShop.shop
 
-    c.database.updateWith(recipes, plan, shop)
-    withContext(Dispatchers.Default) { updateWidget(c.platformContext) }
+        c.database.updateWith(recipes, plan, shop)
+        withContext(Dispatchers.Default) { updateWidget(c.platformContext) }
 
-    coroutineContext.statesOrNull?.setState(RecipesState, RecipesState.Success(recipes, plan, shop))
+        coroutineContext.statesOrNull?.setState(RecipesState, RecipesState.Success(recipes, plan, shop))
+    }
 }
 
 private suspend fun setStateFromDatabase(database: DatabaseRepository) {

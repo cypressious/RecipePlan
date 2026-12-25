@@ -23,7 +23,6 @@ import androidx.compose.ui.unit.*
 import de.rakhman.cooking.events.AddToPlanEvent
 import de.rakhman.cooking.events.AddToShopEvent
 import de.rakhman.cooking.events.ChangeScreenEvent
-import de.rakhman.cooking.events.NotificationEvent
 import de.rakhman.cooking.states.RecipeDto
 import de.rakhman.cooking.states.RecipesState
 import de.rakhman.cooking.navigation.Tab
@@ -31,7 +30,6 @@ import io.sellmair.evas.compose.composeValue
 import io.sellmair.evas.compose.rememberEvasCoroutineScope
 import io.sellmair.evas.emitAsync
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 import recipeplan.shared.generated.resources.*
@@ -245,10 +243,8 @@ private fun LazyItemScope.SwipeableRecipeItem(recipe: RecipeDto) {
             scope.launch {
                 if (dismissState.dismissDirection == StartToEnd) {
                     AddToPlanEvent(recipe.id).emitAsync()
-                    NotificationEvent(getString(Res.string.recipe_added_to_plan, recipe.title)).emitAsync()
                 } else {
                     AddToShopEvent(recipe.id).emitAsync()
-                    NotificationEvent(getString(Res.string.recipe_added_to_shop, recipe.title)).emitAsync()
                 }
                 dismissState.reset()
             }

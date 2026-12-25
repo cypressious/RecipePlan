@@ -135,6 +135,8 @@ Write code that uses them:
   Google Sheets and then calls `syncWithSheets()`.
 - To react to an event in a composable, use `CollectEvents<T>` (`ui/uiUtils.kt`). To show a snackbar, emit
   `NotificationEvent`. On Android, `ErrorEvent` shows a toast; on desktop it only prints.
+- Change the plan and shopping list only through `changePlanAndShop` in `RecipesState.kt`. It shows the message with
+  the undo button once the change is saved, so the UI must not emit its own. `UndoTest` tests it with a fake Sheets API.
 - Google services are passed around as `Deferred<GoogleServices>` (`backend/Sheets.kt`), which holds both `sheets` and
   `drive`.
 - Navigation uses **Navigation 3** (`org.jetbrains.androidx.navigation3`), in `navigation/`:

@@ -21,7 +21,6 @@ import de.rakhman.cooking.navigation.Screen
 import de.rakhman.cooking.navigation.Tab
 import io.sellmair.evas.compose.EvasLaunching
 import io.sellmair.evas.emitAsync
-import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import recipeplan.shared.generated.resources.*
 
@@ -51,7 +50,6 @@ fun RecipeDropdown(
                         text = { Text(stringResource(Res.string.add_to_shop)) },
                         leadingIcon = { Icon(Icons.Filled.ShoppingCart, contentDescription = null) },
                         onClick = EvasLaunching {
-                            NotificationEvent(getString(Res.string.recipe_added_to_shop, recipe.title)).emitAsync()
                             AddToShopEvent(recipe.id).emitAsync()
                             expanded = false
                         }
@@ -60,7 +58,6 @@ fun RecipeDropdown(
                         text = { Text(stringResource(Res.string.add_to_plan)) },
                         leadingIcon = { Icon(PlanIcon, contentDescription = null) },
                         onClick = EvasLaunching {
-                            NotificationEvent(getString(Res.string.recipe_added_to_plan, recipe.title)).emitAsync()
                             AddToPlanEvent(recipe.id).emitAsync()
                             expanded = false
                         }
@@ -76,7 +73,6 @@ fun RecipeDropdown(
                             )
                         },
                         onClick = EvasLaunching {
-                            NotificationEvent(getString(Res.string.recipe_removed_from_shop, recipe.title)).emitAsync()
                             RemoveFromShopEvent(recipe.id).emitAsync()
                             expanded = false
                         }
@@ -92,8 +88,7 @@ fun RecipeDropdown(
                             )
                         },
                         onClick = EvasLaunching {
-                            NotificationEvent(getString(Res.string.recipe_removed_from_plan, recipe.title)).emitAsync()
-                            RemoveFromPlanEvent(recipe.id, incrementCounter = false).emitAsync()
+                            RemoveFromPlanEvent(recipe.id, cooked = false).emitAsync()
                             expanded = false
                         }
                     )
