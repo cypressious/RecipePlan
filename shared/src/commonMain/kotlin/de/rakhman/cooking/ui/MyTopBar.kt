@@ -50,7 +50,7 @@ fun MyTopBar() {
         title = { Text(stringResource(screen.title)) },
         navigationIcon = {
             if (!isTabRoot) {
-                IconButton(onClick = navigator::goBack) {
+                IconButton(onClick = navigator::onBackPressed) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = stringResource(Res.string.back),

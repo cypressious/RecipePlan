@@ -15,6 +15,9 @@
     <string name="open_google_sheet">Google Sheet öffnen</string>
     <string name="share_recipes_hint">Um deine Rezepte gemeinsam mit anderen Personen zu planen, gebe ihnen das Google Sheet mit Schreibrechten frei.</string>
     <string name="close">Schließen</string>
+    <string name="confirm_discard_changes">Änderungen verwerfen?</string>
+    <string name="discard">Verwerfen</string>
+    <string name="keep_editing">Weiter bearbeiten</string>
     <string name="delete">Löschen</string>
     <string name="recipes">Rezepte</string>
     <string name="plan">Plan</string>

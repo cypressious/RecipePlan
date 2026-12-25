@@ -52,6 +52,14 @@ class Navigator internal constructor(
         currentTab = tab
     }
 
+    /** Called instead of [goBack] when the user wants to go back, see [InterceptBack]. */
+    internal var backInterceptor: (() -> Unit)? = null
+
+    /** The user pressed the back button in the app. */
+    fun onBackPressed() {
+        backInterceptor?.invoke() ?: goBack()
+    }
+
     /** Pops the current back stack. At the root of a tab other than [Tab.Plan], goes back to [Tab.Plan]. */
     fun goBack() {
         val backStack = currentBackStack
