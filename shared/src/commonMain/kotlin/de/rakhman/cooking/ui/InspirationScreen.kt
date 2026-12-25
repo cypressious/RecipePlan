@@ -149,7 +149,7 @@ private fun InspirationCard(
 
         Row(modifier = Modifier.defaultMinSize()) {
             IconButton(EvasLaunching {
-                AddToPlanEvent(recipe.id).emitAsync()
+                AddToPlanEvent(recipe.id, notify = false).emitAsync()
                 onChecked()
             }, modifier = Modifier.weight(1f)) {
                 Icon(
@@ -159,7 +159,7 @@ private fun InspirationCard(
             }
 
             IconButton(EvasLaunching {
-                AddToShopEvent(recipe.id).emitAsync()
+                AddToShopEvent(recipe.id, notify = false).emitAsync()
                 onChecked()
             }, modifier = Modifier.weight(1f)) {
                 Icon(

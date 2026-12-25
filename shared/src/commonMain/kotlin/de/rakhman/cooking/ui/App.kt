@@ -27,8 +27,11 @@ import io.sellmair.evas.States
 import io.sellmair.evas.compose.EvasLaunching
 import io.sellmair.evas.compose.composeValue
 import io.sellmair.evas.compose.installEvas
+import io.sellmair.evas.compose.rememberEvasCoroutineScope
 import io.sellmair.evas.compose.statesOrThrow
 import io.sellmair.evas.emitAsync
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import recipeplan.shared.generated.resources.*
@@ -59,8 +62,19 @@ fun App() {
         val snackbarHostState = remember { SnackbarHostState() }
         var recipeToBeDeleted by remember { mutableStateOf<RecipeDto?>(null) }
 
-        CollectEvents<NotificationEvent> {
-            snackbarHostState.showSnackbar(it.message)
+        val scope = rememberEvasCoroutineScope()
+        var snackbarJob by remember { mutableStateOf<Job?>(null) }
+        CollectEvents<NotificationEvent> { event ->
+            // Replaces the current message, so that the undo button always belongs to the latest change.
+            snackbarJob?.cancel()
+            snackbarJob = scope.launch {
+                val result = snackbarHostState.showSnackbar(
+                    message = event.message,
+                    actionLabel = event.undoEvent?.let { getString(Res.string.undo) },
+                    duration = if (event.undoEvent != null) SnackbarDuration.Long else SnackbarDuration.Short,
+                )
+                if (result == SnackbarResult.ActionPerformed) event.undoEvent?.emitAsync()
+            }
         }
         CollectEvents<DeleteRequestEvent> {
             recipeToBeDeleted = it.recipe

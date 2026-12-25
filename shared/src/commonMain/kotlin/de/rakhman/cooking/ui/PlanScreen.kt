@@ -11,7 +11,6 @@ import androidx.compose.ui.*
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.*
 import de.rakhman.cooking.events.AddToPlanEvent
-import de.rakhman.cooking.events.NotificationEvent
 import de.rakhman.cooking.events.RemoveFromPlanEvent
 import de.rakhman.cooking.events.TransferAllToPlanEvent
 import de.rakhman.cooking.states.ID_TEMPORARY
@@ -22,7 +21,6 @@ import io.sellmair.evas.compose.EvasLaunching
 import io.sellmair.evas.compose.composeValue
 import io.sellmair.evas.emitAsync
 import kotlinx.coroutines.delay
-import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import recipeplan.shared.generated.resources.*
 import kotlin.time.Duration.Companion.milliseconds
@@ -97,20 +95,8 @@ private fun RowScope.PlanCheckbox(recipe: RecipeDto, isShop: Boolean) {
                     delay(250.milliseconds)
                     if (isShop) {
                         AddToPlanEvent(recipe.id).emitAsync()
-                        NotificationEvent(
-                            getString(
-                                Res.string.recipe_added_to_plan,
-                                recipe.title
-                            )
-                        ).emitAsync()
                     } else {
-                        RemoveFromPlanEvent(recipe.id, incrementCounter = true).emitAsync()
-                        NotificationEvent(
-                            getString(
-                                Res.string.recipe_removed_from_plan,
-                                recipe.title
-                            )
-                        ).emitAsync()
+                        RemoveFromPlanEvent(recipe.id, cooked = true).emitAsync()
                     }
                 })
             .fillMaxHeight()

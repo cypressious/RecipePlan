@@ -11,12 +11,16 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.v2.*
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import de.rakhman.cooking.events.NotificationEvent
+import de.rakhman.cooking.events.UndoPlanChangeEvent
 import de.rakhman.cooking.navigation.NavigationRequest
 import de.rakhman.cooking.navigation.Screen
 import de.rakhman.cooking.navigation.Tab
 import de.rakhman.cooking.photos.PhotoSize
 import de.rakhman.cooking.photos.RecipePhotos
 import de.rakhman.cooking.photos.testPhoto
+import de.rakhman.cooking.states.PlanAndShop
+import de.rakhman.cooking.states.PlanChange
 import de.rakhman.cooking.states.RecipeDto
 import de.rakhman.cooking.states.RecipesState
 import de.rakhman.cooking.states.SettingsState
@@ -54,14 +58,14 @@ abstract class AppScreenshotTest(private val locale: Locale) {
         RecipeDto.create(8, "Shakshuka", null, 4, setOf("Vegetarian")),
     )
 
-    private fun ComposeUiTest.setUpApp(photos: RecipePhotos? = null): States {
+    private fun ComposeUiTest.setUpApp(photos: RecipePhotos? = null, events: Events = Events()): States {
         // Compose resources use the default locale, for the UI as well as for getString.
         Locale.setDefault(locale)
         val states = States()
         states.setState(RecipesState, RecipesState.Success(recipes, plan = listOf(1, 2, 3), shop = listOf(4, 5)))
         states.setState(SettingsState, SettingsState("1AbCdEfGhIjKlMnOpQrStUvWxYz"))
         setContent {
-            installEvas(Events(), states) {
+            installEvas(events, states) {
                 // A fixed size and density, so that the screenshots don't depend on the machine's display.
                 CompositionLocalProvider(LocalDensity provides Density(1f), LocalRandom provides Random(0), LocalRecipePhotos provides photos) {
                     Box(Modifier.testTag("app").size(400.dp, 720.dp)) {
@@ -87,6 +91,16 @@ abstract class AppScreenshotTest(private val locale: Locale) {
     fun plan() = runComposeUiTest {
         setUpApp()
         assertAppMatchesGolden("plan")
+    }
+
+    @Test
+    fun undo() = runComposeUiTest {
+        val events = Events()
+        setUpApp(events = events)
+        val message = runBlocking { getString(Res.string.recipe_cooked, "Spaghetti Carbonara") }
+        val lists = PlanAndShop(plan = emptyList(), shop = emptyList())
+        events.emitAsync(NotificationEvent(message, UndoPlanChangeEvent(PlanChange(lists, lists, cookedId = 1))))
+        assertAppMatchesGolden("undo")
     }
 
     @Test

@@ -3,6 +3,7 @@ package de.rakhman.cooking.repositories
 import com.google.api.services.sheets.v4.Sheets
 import com.google.api.services.sheets.v4.model.BatchUpdateValuesRequest
 import com.google.api.services.sheets.v4.model.ValueRange
+import de.rakhman.cooking.states.PlanAndShop
 import de.rakhman.cooking.states.RecipeDto
 
 const val SHEET_NAME_RECIPES = "Rezepte"
@@ -15,6 +16,9 @@ private const val COLUMN_URL = 1
 private const val COLUMN_DELETED = 2
 private const val COLUMN_COUNTER = 3
 private const val COLUMN_TAGS = 4
+
+/** Changes how often the recipe was cooked by [difference]. */
+class CounterChange(val recipeId: Long, val difference: Int)
 
 class SheetsRepository(
     private val sheets: Sheets,
@@ -45,7 +49,7 @@ class SheetsRepository(
         return readSheetRange(SHEET_NAME_RECIPES).size + 1L
     }
 
-    fun getPlanAndShop(): Pair<List<Long>, List<Long>> {
+    fun getPlanAndShop(): PlanAndShop {
         val range = readSheetRange(RANGE_PLAN_AND_SHOP)
 
         fun parsePlanCell(elementAtOrNull: Any?): List<Long> {
@@ -56,9 +60,9 @@ class SheetsRepository(
                 .orEmpty()
         }
 
-        return Pair(
-            parsePlanCell(range.elementAtOrNull(0)?.elementAtOrNull(0)),
-            parsePlanCell(range.elementAtOrNull(1)?.elementAtOrNull(0))
+        return PlanAndShop(
+            plan = parsePlanCell(range.elementAtOrNull(0)?.elementAtOrNull(0)),
+            shop = parsePlanCell(range.elementAtOrNull(1)?.elementAtOrNull(0))
         )
     }
 
@@ -82,11 +86,7 @@ class SheetsRepository(
         ).execute()
     }
 
-    fun updatePlanAndShop(
-        newPlan: List<Long>,
-        newShop: List<Long>,
-        idToIncrementCounter: Long?
-    ) {
+    fun updatePlanAndShop(planAndShop: PlanAndShop, counterChange: CounterChange?) {
         sheets.spreadsheets().values().batchUpdate(
             spreadSheetsId,
             BatchUpdateValuesRequest().apply {
@@ -95,18 +95,18 @@ class SheetsRepository(
                         range = RANGE_PLAN_AND_SHOP
                         setValues(
                             listOf(
-                                listOf(newPlan.joinToString(",")),
-                                listOf(newShop.joinToString(",")),
+                                listOf(planAndShop.plan.joinToString(",")),
+                                listOf(planAndShop.shop.joinToString(",")),
                             )
                         )
                         valueInputOption = "RAW"
                     })
 
-                    if (idToIncrementCounter != null) {
-                        val rangeRef = "$SHEET_NAME_RECIPES!D${idToIncrementCounter}"
+                    if (counterChange != null) {
+                        val rangeRef = "$SHEET_NAME_RECIPES!D${counterChange.recipeId}"
                         val oldCounter = readSheetRange(rangeRef)
                             .elementAtOrNull(0)?.elementAtOrNull(0)?.toString()?.toLongOrNull()
-                        val newCounter = ((oldCounter ?: 0) + 1).toString()
+                        val newCounter = ((oldCounter ?: 0) + counterChange.difference).coerceAtLeast(0).toString()
 
                         add(ValueRange().apply {
                             range = rangeRef

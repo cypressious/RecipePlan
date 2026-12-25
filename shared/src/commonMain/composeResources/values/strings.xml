@@ -9,6 +9,8 @@
     <string name="recipe_added_to_plan">"%1$s" added to plan.</string>
     <string name="recipe_added_to_shop">"%1$s" added to shopping list.</string>
     <string name="recipe_removed_from_plan">"%1$s" removed from plan.</string>
+    <string name="recipe_cooked">"%1$s" marked as cooked.</string>
+    <string name="undo">Undo</string>
     <string name="recipe_removed_from_shop">"%1$s" removed from shopping list.</string>
     <string name="create_new_sheet">Create New Google Sheet</string>
     <string name="or_enter_existing_id">Or use existing ID</string>
