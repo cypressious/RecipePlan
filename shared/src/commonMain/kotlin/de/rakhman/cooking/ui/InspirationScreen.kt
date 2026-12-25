@@ -79,13 +79,12 @@ private fun TagSelector(tags: Set<String>, selectedTag: String?, onSelect: (Stri
         modifier = Modifier
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState())
-            // Each RecipeTag adds 4.dp at its top and end, so the tags are 8.dp from the top and bottom, and 12.dp
-            // from the start and end.
-            .padding(start = 12.dp, end = 8.dp, top = 4.dp, bottom = 8.dp),
+            .padding(horizontal = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         for (tag in tags) {
             val selected = tag == selectedTag
-            RecipeTag(tag, selected, clickable = true, onClick = { onSelect(if (selected) null else tag) })
+            SelectableRecipeTag(tag, selected, onClick = { onSelect(if (selected) null else tag) })
         }
     }
 }

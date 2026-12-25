@@ -57,6 +57,9 @@ Kotlin Multiplatform app with Compose Multiplatform. Only two targets: Android a
     - The container builds a copy of the files that git doesn't ignore, with only the golden images and
       `shared/build/screenshot-failures` mounted. Changing the image (e.g. its base image digest) may change the
       rendering and require recording again.
+    - In Claude Code cloud sessions, start `dockerd` first. The container can't reach the session's proxy, so build the
+      image and run the `docker run` command from `DockerScreenshotTest` by hand, adding `--network host`,
+      `-e JAVA_TOOL_OPTIONS` and a read-only mount of `/etc/ssl/certs/java/cacerts`.
 - `./gradlew :desktopApp:hotRun --auto` (IDE run config "Desktop (hot reload)") starts the desktop app with Compose Hot
   Reload, recompiling and reloading on save, including changes in `shared`. Without `--auto`, reloads are manual.
   The app talks to the real Google Sheet.

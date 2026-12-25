@@ -49,6 +49,7 @@
         <item quantity="other">%1$d mal gekocht</item>
     </plurals>
     <string name="sort">Sortierung</string>
+    <string name="filter_by_tags">Nach Tags filtern</string>
     <string name="new_tag">Neuer Tag...</string>
     <string name="tags">Tags</string>
     <string name="all_items_transferred_to_plan">Alle Einträge zum Plan hinzugefügt.</string>

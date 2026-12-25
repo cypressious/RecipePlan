@@ -189,6 +189,8 @@ private fun AddForm(modifier: Modifier, initialTarget: Tab, editingRecipe: Recip
 
             FlowRow(
                 modifier = Modifier.padding(bottom = 14.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                itemVerticalAlignment = Alignment.CenterVertically,
             ) {
                 val recipeState = RecipesState.composeValue()
                 var allTags by remember { mutableStateOf((recipeState as? Success)?.allTags.orEmpty()) }
@@ -200,7 +202,7 @@ private fun AddForm(modifier: Modifier, initialTarget: Tab, editingRecipe: Recip
 
                 for (tag in allTags) {
                     val selected = tag in tags
-                    RecipeTag(tag, selected, clickable = true, onClick = {
+                    SelectableRecipeTag(tag, selected, onClick = {
                         if (!selected) {
                             tags += tag
                         } else {

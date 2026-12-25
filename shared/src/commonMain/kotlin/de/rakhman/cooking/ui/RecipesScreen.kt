@@ -131,20 +131,22 @@ private fun Recipes(state: RecipesState.Success) {
         }) {
             Icon(
                 imageVector = vectorResource(if (tagsToShow.isNotEmpty()) Res.drawable.tags_fill else Res.drawable.tags),
-                contentDescription = stringResource(Res.string.sort),
+                contentDescription = stringResource(Res.string.filter_by_tags),
                 modifier = Modifier.size(24.dp)
             )
         }
 
         if (showTagsFilter) {
             ModalBottomSheet(onDismissRequest = { showTagsFilter = false}) {
-                FlowRow(modifier = Modifier.padding(16.dp)) {
+                FlowRow(
+                    modifier = Modifier.padding(16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     for (tag in state.allTags) {
                         val shown = tag in tagsToShow
-                        RecipeTag(
-                            string = tag,
+                        SelectableRecipeTag(
+                            tag = tag,
                             selected = shown,
-                            clickable = true,
                             onClick = {
                                 if (shown) tagsToShow -= tag else tagsToShow += tag
                             }
