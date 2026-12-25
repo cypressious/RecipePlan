@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import de.rakhman.cooking.navigation.NavigationRequest
 import de.rakhman.cooking.navigation.Screen
 import de.rakhman.cooking.navigation.Tab
+import de.rakhman.cooking.photos.PhotoSize
 import de.rakhman.cooking.photos.RecipePhotos
 import de.rakhman.cooking.photos.testPhoto
 import de.rakhman.cooking.states.RecipeDto
@@ -153,7 +154,7 @@ abstract class AppScreenshotTest(private val locale: Locale) {
         try {
             val photos = RecipePhotos(directory) { testPhoto(800, 600) }
             // Loaded before the app starts, so that the screenshot doesn't depend on how long it takes.
-            runBlocking { recipes.mapNotNull { it.url }.forEach { photos.load(it) } }
+            runBlocking { recipes.mapNotNull { it.url }.forEach { url -> PhotoSize.entries.forEach { photos.load(url, it) } } }
             block(photos)
         } finally {
             directory.deleteRecursively()

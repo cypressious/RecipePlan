@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
+import de.rakhman.cooking.photos.PhotoSize
 import de.rakhman.cooking.photos.RecipePhotos
 import de.rakhman.cooking.states.RecipeDto
 
@@ -28,7 +29,7 @@ val LocalRecipePhotos = staticCompositionLocalOf<RecipePhotos?> { null }
 /** A small photo of [recipe], or an icon in the color of its first tag if there is none. */
 @Composable
 fun RecipeThumbnail(recipe: RecipeDto, modifier: Modifier = Modifier) {
-    RecipePhoto(recipe, modifier.size(56.dp).clip(RoundedCornerShape(8.dp))) { photoModifier ->
+    RecipePhoto(recipe, PhotoSize.Thumbnail, modifier.size(56.dp).clip(RoundedCornerShape(8.dp))) { photoModifier ->
         val colors = recipe.tags.firstOrNull()?.let { tagColors(it) } ?: TagColors(
             container = MaterialTheme.colorScheme.surfaceContainerHighest,
             content = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -43,6 +44,7 @@ fun RecipeThumbnail(recipe: RecipeDto, modifier: Modifier = Modifier) {
 @Composable
 fun RecipePhoto(
     recipe: RecipeDto,
+    size: PhotoSize,
     modifier: Modifier,
     placeholder: @Composable (Modifier) -> Unit = {},
 ) {
@@ -52,11 +54,11 @@ fun RecipePhoto(
         placeholder(modifier)
         return
     }
-    var photo by remember(photos, url) { mutableStateOf(photos.getFromMemory(url)) }
+    var photo by remember(photos, url, size) { mutableStateOf(photos.getFromMemory(url, size)) }
     // Reserves the space, so that nothing moves or flickers when scrolling.
-    var isLoading by remember(photos, url) { mutableStateOf(photo == null && photos.isDownloaded(url)) }
-    LaunchedEffect(photos, url) {
-        if (photo == null) photo = photos.load(url)
+    var isLoading by remember(photos, url, size) { mutableStateOf(photo == null && photos.isDownloaded(url)) }
+    LaunchedEffect(photos, url, size) {
+        if (photo == null) photo = photos.load(url, size)
         isLoading = false
     }
 

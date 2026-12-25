@@ -22,12 +22,21 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 
-private const val MAX_PHOTOS_IN_MEMORY = 24
 private val RETRY_WITHOUT_PHOTO_AFTER = 30.days
 private val RETRY_FAILED_AFTER = 5.minutes
 private val RETRY_BLOCKED_SITE_AFTER = 1.hours
 private val DELAY_BEFORE_DOWNLOAD = 300.milliseconds
 private val DELAY_BETWEEN_INSTAGRAM_REQUESTS = 2.seconds
+
+/**
+ * @property maxSize The length of the longer side in pixels.
+ * @property maxInMemory How many photos of this size are kept in memory.
+ */
+enum class PhotoSize(internal val maxSize: Int, internal val fileSuffix: String, internal val maxInMemory: Int) {
+    /** For lists. Decoding larger photos while scrolling would make it stutter. */
+    Thumbnail(maxSize = 320, fileSuffix = ".thumbnail.jpg", maxInMemory = 100),
+    Large(maxSize = 800, fileSuffix = ".jpg", maxInMemory = 6),
+}
 
 /**
  * Loads the photos of recipes from their web pages or Google Docs when they are shown, and keeps scaled-down copies in [directory].
@@ -48,24 +57,52 @@ class RecipePhotos(
     /** When to try again to download the photos of recipes for which it failed, e.g. without a connection. */
     private val failedUntil = ConcurrentHashMap<String, TimeMark>()
 
-    private val inMemory = object : LinkedHashMap<String, ImageBitmap>(16, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, ImageBitmap>?) =
-            size > MAX_PHOTOS_IN_MEMORY
+    private class MemoryCache(private val maxSize: Int) : LinkedHashMap<String, ImageBitmap>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, ImageBitmap>?) = size > maxSize
     }
 
-    fun getFromMemory(recipeUrl: String): ImageBitmap? = synchronized(inMemory) { inMemory[recipeUrl] }
+    private val inMemory = PhotoSize.entries.associateWith { MemoryCache(it.maxInMemory) }
+
+    private val hashes = ConcurrentHashMap<String, String>()
+
+    /** The names of the downloaded photos, so that the UI doesn't have to access the disk while scrolling. */
+    private val downloaded: MutableSet<String> = ConcurrentHashMap.newKeySet<String>().apply {
+        directory.list().orEmpty().filterTo(this) { it.endsWith(".jpg") }
+    }
+
+    fun getFromMemory(recipeUrl: String, size: PhotoSize): ImageBitmap? {
+        val cache = inMemory.getValue(size)
+        return synchronized(cache) { cache[recipeUrl] }
+    }
 
     /** Whether the photo has already been downloaded, so that the UI can reserve space for it. */
-    fun isDownloaded(recipeUrl: String): Boolean = photoFile(recipeUrl).exists()
+    fun isDownloaded(recipeUrl: String): Boolean = photoFile(recipeUrl, Large).name in downloaded
 
     /** Returns the photo of the recipe at [recipeUrl], or null if there is none or it can't be loaded now. */
-    suspend fun load(recipeUrl: String): ImageBitmap? {
-        getFromMemory(recipeUrl)?.let { return it }
+    suspend fun load(recipeUrl: String, size: PhotoSize): ImageBitmap? {
+        getFromMemory(recipeUrl, size)?.let { return it }
         return withContext(Dispatchers.IO) {
-            val file = photoFile(recipeUrl)
-            if (!file.exists()) downloadTo(file, recipeUrl)
-            if (file.exists()) decode(file)?.also { synchronized(inMemory) { inMemory[recipeUrl] = it } } else null
+            val original = photoFile(recipeUrl, Large)
+            if (!original.exists()) downloadTo(original, recipeUrl)
+            if (!original.exists()) return@withContext null
+            val file = photoFile(recipeUrl, size)
+            if (!file.exists() && !createSmallerCopy(original, file, size)) return@withContext null
+            val photo = decode(file) ?: return@withContext null
+            // Uploads it to the GPU now instead of when it's first drawn.
+            photo.prepareToDraw()
+            val cache = inMemory.getValue(size)
+            synchronized(cache) { cache[recipeUrl] = photo }
+            photo
         }
+    }
+
+    private fun createSmallerCopy(original: File, file: File, size: PhotoSize): Boolean = try {
+        val copy = scalePhoto(original.readBytes(), minSize = 1, maxSize = size.maxSize)
+        copy?.let { file.writeAtomically(it) }
+        copy != null
+    } catch (e: IOException) {
+        println("Could not create $file: $e")
+        false
     }
 
     private suspend fun downloadTo(file: File, recipeUrl: String) {
@@ -87,7 +124,12 @@ class RecipePhotos(
                 try {
                     val photo = download(recipeUrl)?.let { scalePhoto(it) }
                     directory.mkdirs()
-                    if (photo != null) file.writeAtomically(photo) else noPhotoFile(recipeUrl).writeBytes(ByteArray(0))
+                    if (photo != null) {
+                        file.writeAtomically(photo)
+                        downloaded += file.name
+                    } else {
+                        noPhotoFile(recipeUrl).writeBytes(ByteArray(0))
+                    }
                 } catch (e: SiteBlockedException) {
                     println("Photo of $recipeUrl: $e")
                     site.blockedUntil = TimeSource.Monotonic.markNow() + RETRY_BLOCKED_SITE_AFTER
@@ -117,6 +159,7 @@ class RecipePhotos(
     } catch (e: Exception) {
         println("Deleting unreadable photo $file: $e")
         file.delete()
+        downloaded -= file.name
         null
     }
 
@@ -127,9 +170,10 @@ class RecipePhotos(
         if (!temporary.renameTo(this)) throw IOException("Could not write $this")
     }
 
-    private fun photoFile(recipeUrl: String) = File(directory, "${hash(recipeUrl)}.jpg")
+    private fun photoFile(recipeUrl: String, size: PhotoSize) = File(directory, hash(recipeUrl) + size.fileSuffix)
     private fun noPhotoFile(recipeUrl: String) = File(directory, "${hash(recipeUrl)}.nophoto")
 
-    private fun hash(recipeUrl: String): String =
+    private fun hash(recipeUrl: String): String = hashes.getOrPut(recipeUrl) {
         MessageDigest.getInstance("SHA-256").digest(recipeUrl.toByteArray()).joinToString("") { "%02x".format(it) }
+    }
 }

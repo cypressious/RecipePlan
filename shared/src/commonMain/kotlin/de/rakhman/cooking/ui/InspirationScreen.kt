@@ -16,6 +16,7 @@ import androidx.compose.ui.*
 import androidx.compose.ui.unit.*
 import de.rakhman.cooking.events.AddToPlanEvent
 import de.rakhman.cooking.events.AddToShopEvent
+import de.rakhman.cooking.photos.PhotoSize
 import de.rakhman.cooking.states.RecipeDto
 import de.rakhman.cooking.states.RecipesState
 import io.sellmair.evas.compose.EvasLaunching
@@ -132,7 +133,7 @@ private fun InspirationCard(
         colors = CardDefaults.cardColors()
             .copy(if (isChecked) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainer)
     ) {
-        RecipePhoto(recipe, Modifier.fillMaxWidth().height(160.dp))
+        RecipePhoto(recipe, PhotoSize.Large, Modifier.fillMaxWidth().height(160.dp))
         RecipeItem(recipe, showPhoto = false, slotRight = {
             AnimatedVisibility(visible = isChecked) {
                 Icon(
