@@ -58,7 +58,7 @@ fun RecipeDropdown(
                     )
                     DropdownMenuItem(
                         text = { Text(stringResource(Res.string.add_to_plan)) },
-                        leadingIcon = { Icon(Icons.Filled.DateRange, contentDescription = null) },
+                        leadingIcon = { Icon(PlanIcon, contentDescription = null) },
                         onClick = EvasLaunching {
                             NotificationEvent(getString(Res.string.recipe_added_to_plan, recipe.title)).emitAsync()
                             AddToPlanEvent(recipe.id).emitAsync()

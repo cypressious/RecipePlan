@@ -9,7 +9,6 @@ import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.*
 import androidx.compose.material3.SwipeToDismissBoxValue.StartToEnd
@@ -217,7 +216,7 @@ private fun LazyItemScope.SwipeableRecipeItem(recipe: RecipeDto) {
         state = dismissState,
         backgroundContent = {
             Icon(
-                imageVector = if (dismissState.dismissDirection == StartToEnd) Icons.Filled.DateRange else Icons.Filled.ShoppingCart,
+                imageVector = if (dismissState.dismissDirection == StartToEnd) PlanIcon else Icons.Filled.ShoppingCart,
                 contentDescription = if (dismissState.dismissDirection == StartToEnd) {
                     stringResource(Res.string.add_to_plan)
                 } else {

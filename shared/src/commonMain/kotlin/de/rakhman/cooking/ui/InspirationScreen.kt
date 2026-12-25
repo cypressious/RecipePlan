@@ -8,7 +8,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -152,7 +151,7 @@ private fun InspirationCard(
                 onChecked()
             }, modifier = Modifier.weight(1f)) {
                 Icon(
-                    imageVector = Icons.Default.DateRange,
+                    imageVector = PlanIcon,
                     contentDescription = stringResource(Res.string.add_to_plan),
                 )
             }

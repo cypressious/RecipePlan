@@ -5,8 +5,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
@@ -70,7 +68,7 @@ fun PlanScreen(modifier: Modifier, isShop: Boolean) {
         if (isShop && planRecipes.isNotEmpty()) {
             ExtendedFloatingActionButton(
                 onClick = EvasLaunching { TransferAllToPlanEvent.emitAsync() },
-                icon = { Icon(Icons.Filled.DateRange, stringResource(Res.string.next)) },
+                icon = { Icon(PlanIcon, stringResource(Res.string.next)) },
                 text = { Text(stringResource(Res.string.transfer_all_to_plan)) },
                 modifier = Modifier.align(BottomCenter).padding(16.dp),
                 containerColor = MaterialTheme.colorScheme.primary
