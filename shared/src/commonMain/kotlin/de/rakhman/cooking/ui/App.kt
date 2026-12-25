@@ -1,8 +1,8 @@
 package de.rakhman.cooking.ui
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
@@ -103,10 +103,14 @@ fun App() {
                     AnimatedVisibility(
                         visible = isTabRoot,
                         enter = scaleIn(),
-                        exit = scaleOut(),
+                        exit = ExitTransition.None,
                     ) {
-                        FloatingActionButton(onClick = { navigator.navigate(Screen.Add(navigator.currentTab)) }) {
-                            Icon(Icons.Default.Add, contentDescription = stringResource(Res.string.add_recipe))
+                        // AnimatedVisibility keeps its content for one more frame, even without an exit animation. The
+                        // bottom bar may already be gone in that frame, so the button would jump down.
+                        if (isTabRoot) {
+                            FloatingActionButton(onClick = { navigator.navigate(Screen.Add(navigator.currentTab)) }) {
+                                Icon(Icons.Default.Add, contentDescription = stringResource(Res.string.add_recipe))
+                            }
                         }
                     }
                 },
