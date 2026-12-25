@@ -42,7 +42,7 @@ fun MyTopBar() {
     val screen = navigator.currentScreen
     val isTabRoot = screen == navigator.currentTab.screen
 
-    CenterAlignedTopAppBar(
+    TopAppBar(
         colors = TopAppBarDefaults.topAppBarColors(
             containerColor = MaterialTheme.colorScheme.primaryContainer,
             titleContentColor = MaterialTheme.colorScheme.primary,
