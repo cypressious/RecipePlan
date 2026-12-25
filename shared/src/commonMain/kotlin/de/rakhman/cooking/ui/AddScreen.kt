@@ -8,6 +8,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
@@ -74,6 +75,7 @@ private fun AddForm(modifier: Modifier, initialTarget: Tab, editingRecipe: Recip
     val navigator = LocalNavigator.current
     var target by remember { mutableStateOf(initialTarget) }
     var tags by remember { mutableStateOf(editingRecipe?.tags ?: emptySet()) }
+    val newTag = rememberTextFieldState()
 
     Column(modifier.fillMaxSize()) {
         var title by remember { mutableStateOf(editingRecipe?.title ?: "") }
@@ -110,6 +112,8 @@ private fun AddForm(modifier: Modifier, initialTarget: Tab, editingRecipe: Recip
         }
         val enabled = title.isNotBlank() && (url.isBlank() || url.matches(urlRegex)) && convertingUrl == null
         val submit = EvasLaunching {
+            // Include a tag that was typed but not confirmed.
+            val tags = tags + listOfNotNull(newTag.toTagOrNull())
             if (editingRecipe != null) {
                 NotificationEvent(getString(Res.string.recipe_saved, title.trim())).emitAsync()
                 UpdateEvent(editingRecipe.id, title.trim(), url, tags).emitAsync()
@@ -206,9 +210,9 @@ private fun AddForm(modifier: Modifier, initialTarget: Tab, editingRecipe: Recip
                     })
                 }
 
-                NewTagField { newTag ->
-                    tags += newTag
-                    allTags += newTag
+                NewTagField(newTag) { tag ->
+                    tags += tag
+                    allTags += tag
                 }
             }
 
@@ -238,10 +242,12 @@ private fun AddForm(modifier: Modifier, initialTarget: Tab, editingRecipe: Recip
     }
 }
 
+/** The entered tag, or null if it's blank. */
+private fun TextFieldState.toTagOrNull(): String? = text.trim().toString().ifEmpty { null }
+
 @Composable
-private fun NewTagField(cb: (String) -> Unit) {
+private fun NewTagField(newTag: TextFieldState, onAdd: (String) -> Unit) {
     Box(modifier = Modifier.padding(6.dp), contentAlignment = CenterStart) {
-        val newTag = rememberTextFieldState()
         BasicTextField(
             state = newTag,
             textStyle = TextStyle(color = MaterialTheme.colorScheme.onSurface),
@@ -249,7 +255,9 @@ private fun NewTagField(cb: (String) -> Unit) {
             inputTransformation = remember {
                 InputTransformation {
                     val text = asCharSequence().toString()
-                    val filtered = text.trim().replace(";", "")
+                    // The sheet separates tags by this character. Spaces are only trimmed when the tag is added, because
+                    // trimming while typing would make it impossible to type a tag with several words.
+                    val filtered = text.replace(RecipeDto.SEPARATOR_TAGS, "")
                     if (filtered != text) {
                         replace(0, length, filtered)
                         placeCursorBeforeCharAt(filtered.length)
@@ -259,13 +267,13 @@ private fun NewTagField(cb: (String) -> Unit) {
             lineLimits = TextFieldLineLimits.SingleLine,
             keyboardOptions = KeyboardOptions(imeAction = Done),
             onKeyboardAction = KeyboardActionHandler {
-                cb(newTag.text.toString())
+                newTag.toTagOrNull()?.let(onAdd)
                 newTag.clearText()
             },
         )
 
         Text(
-            text = if (newTag.text.isBlank()) stringResource(Res.string.new_tag) else "",
+            text = if (newTag.text.isEmpty()) stringResource(Res.string.new_tag) else "",
             fontSize = 14.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
