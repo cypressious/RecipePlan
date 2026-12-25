@@ -11,7 +11,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.*
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.*
 import androidx.compose.ui.unit.*
 import de.rakhman.cooking.getContext
@@ -37,10 +36,15 @@ fun RecipeItem(
     ) {
         slotLeft?.invoke(this)
 
+        val startPadding = if (slotLeft == null) 16.dp else 0.dp
+        if (showPhoto) {
+            RecipeThumbnail(recipe, Modifier.padding(start = startPadding, top = 8.dp, bottom = 8.dp))
+        }
+
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = if (slotLeft == null) 16.dp else 0.dp, end = 16.dp, top = 8.dp, bottom = 8.dp)
+                .padding(start = if (showPhoto) 12.dp else startPadding, end = 16.dp, top = 8.dp, bottom = 8.dp)
                 .weight(1f)
         ) {
             Text(
@@ -81,11 +85,6 @@ fun RecipeItem(
                     }
                 }
             }
-        }
-
-        if (showPhoto) {
-            // Not higher than the text of a recipe with a link, so that the row doesn't grow when the photo appears.
-            RecipePhoto(recipe, Modifier.size(56.dp).clip(RoundedCornerShape(8.dp)))
         }
 
         slotRight?.invoke(this)
