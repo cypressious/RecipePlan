@@ -31,6 +31,7 @@ import de.rakhman.cooking.events.NotificationEvent
 import de.rakhman.cooking.events.UpdateEvent
 import de.rakhman.cooking.states.RecipeDto
 import de.rakhman.cooking.states.RecipesState
+import de.rakhman.cooking.navigation.InterceptBack
 import de.rakhman.cooking.navigation.LocalNavigator
 import de.rakhman.cooking.navigation.Tab
 import io.sellmair.evas.compose.EvasLaunching
@@ -78,12 +79,12 @@ private fun AddForm(modifier: Modifier, initialTarget: Tab, editingRecipe: Recip
     val newTag = rememberTextFieldState()
 
     Column(modifier.fillMaxSize()) {
-        var title by remember { mutableStateOf(editingRecipe?.title ?: "") }
-        var url by remember {
-            mutableStateOf(
-                editingRecipe?.url ?: initialData?.let { urlRegex.find(it) }?.value ?: ""
-            )
-        }
+        // The values without the user's changes. Syncing can change editingRecipe in the meantime, so remember them.
+        var initialTitle by remember { mutableStateOf(editingRecipe?.title ?: "") }
+        val initialUrl = remember { editingRecipe?.url ?: initialData?.let { urlRegex.find(it) }?.value ?: "" }
+        val initialTags = remember { tags }
+        var title by remember { mutableStateOf(initialTitle) }
+        var url by remember { mutableStateOf(initialUrl) }
         // The Instagram URL that is currently being converted to a Google Doc, if any.
         var convertingUrl by remember { mutableStateOf<String?>(null) }
         CollectEvents<InstagramConvertedEvent> { event ->
@@ -102,6 +103,7 @@ private fun AddForm(modifier: Modifier, initialTarget: Tab, editingRecipe: Recip
                 try {
                     val doc = Ksoup.parseGetRequest(url)
                     title = doc.title()
+                    initialTitle = title
                 } catch (e: Exception) {
                     if (e is CancellationException) {
                         ensureActive()
@@ -110,6 +112,11 @@ private fun AddForm(modifier: Modifier, initialTarget: Tab, editingRecipe: Recip
                 }
             }
         }
+        ConfirmDiscardingChanges(
+            hasChanges = title != initialTitle || url != initialUrl || tags != initialTags ||
+                    newTag.toTagOrNull() != null || convertingUrl != null
+        )
+
         val enabled = title.isNotBlank() && (url.isBlank() || url.matches(urlRegex)) && convertingUrl == null
         val submit = EvasLaunching {
             val tags = tags + listOfNotNull(newTag.toTagOrNull())
@@ -240,6 +247,32 @@ private fun AddForm(modifier: Modifier, initialTarget: Tab, editingRecipe: Recip
         ) {
             Text(stringResource(if (editingRecipe != null) Res.string.update else Res.string.add))
         }
+    }
+}
+
+/** Asks for confirmation when the user goes back while there are unsaved changes. */
+@Composable
+private fun ConfirmDiscardingChanges(hasChanges: Boolean) {
+    val navigator = LocalNavigator.current
+    var showDialog by remember { mutableStateOf(false) }
+
+    InterceptBack(enabled = hasChanges) { showDialog = true }
+
+    if (showDialog) {
+        AlertDialog(
+            onDismissRequest = { showDialog = false },
+            text = { Text(stringResource(Res.string.confirm_discard_changes)) },
+            confirmButton = {
+                TextButton(onClick = { showDialog = false; navigator.goBack() }) {
+                    Text(stringResource(Res.string.discard))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDialog = false }) {
+                    Text(stringResource(Res.string.keep_editing))
+                }
+            },
+        )
     }
 }
 

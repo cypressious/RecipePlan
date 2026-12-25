@@ -16,6 +16,9 @@
     <string name="open_google_sheet">Open Google Sheet</string>
     <string name="share_recipes_hint">To plan your recipes with other people, give them write access to the Google Sheet.</string>
     <string name="close">Close</string>
+    <string name="confirm_discard_changes">Discard your changes?</string>
+    <string name="discard">Discard</string>
+    <string name="keep_editing">Keep editing</string>
     <string name="delete">Delete</string>
     <string name="recipes">Recipes</string>
     <string name="plan">Plan</string>

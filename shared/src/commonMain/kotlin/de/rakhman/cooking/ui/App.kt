@@ -98,7 +98,7 @@ fun App() {
                         SignInBanner()
                     }
                 },
-                bottomBar = { if (currentScreen != Settings) MyBottomBar() },
+                bottomBar = { if (currentScreen != Settings && currentScreen !is Add) MyBottomBar() },
                 floatingActionButton = {
                     AnimatedVisibility(
                         visible = isTabRoot,

@@ -143,6 +143,8 @@ Write code that uses them:
       returns it to its root, so screens like Add don't reappear later. The Plan stack is always shown below the
       current one. In composables, get it from `LocalNavigator.current` and call `navigate`, `selectTab` or
       `goBack`. Use `rememberSaveable` for screen state that should survive navigating away and back.
+    - To ask before leaving a screen, use `InterceptBack`. It covers the system's back gesture and the top bar's back
+      button, but not the bottom bar, so hide that on such screens (see `App.kt`).
     - Code outside the UI sets the `NavigationRequest` state instead; `App` performs it.
     - `androidApp` doesn't depend on Navigation 3 and can't reference `Screen`. Add a helper in `shared` instead
       (e.g. `States.requestAddSharedText`).
