@@ -3,7 +3,6 @@ package de.rakhman.cooking.ui
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -18,7 +17,7 @@ import org.jetbrains.compose.resources.stringResource
 
 private val Tab.icon
     get() = when (this) {
-        Plan -> Icons.Default.DateRange
+        Plan -> PlanIcon
         Shop -> Icons.Default.ShoppingCart
         Tab.Recipes -> Icons.AutoMirrored.Filled.List
     }
