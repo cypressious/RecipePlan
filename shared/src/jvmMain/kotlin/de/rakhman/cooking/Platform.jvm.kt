@@ -12,6 +12,9 @@ actual abstract class PlatformContext {
     companion object : PlatformContext()
 }
 
+// Pulling isn't possible with a mouse.
+actual val isPullToRefreshSupported = false
+
 actual fun openUrl(url: String, c: PlatformContext) {
     try {
         if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(BROWSE)) {

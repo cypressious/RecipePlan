@@ -5,6 +5,9 @@ import androidx.compose.runtime.Composable
 
 expect abstract class PlatformContext
 
+/** Whether lists are reloaded by pulling them down. Otherwise, the top bar has a button for it. */
+expect val isPullToRefreshSupported: Boolean
+
 @Composable
 expect fun getContext(): PlatformContext
 

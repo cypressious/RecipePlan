@@ -45,8 +45,8 @@ fun RecipesScreen(modifier: Modifier) {
             }
 
             Loading -> {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Center) {
-                    CircularProgressIndicator()
+                ReloadableBox(modifier = Modifier.fillMaxSize()) {
+                    CircularProgressIndicator(Modifier.align(Center))
                 }
             }
         }
@@ -159,8 +159,8 @@ private fun Recipes(state: RecipesState.Success) {
     HorizontalDivider()
 
     if (recipes.isEmpty()) {
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Center) {
-            Text(stringResource(Res.string.no_entries), fontSize = 20.sp)
+        ReloadableBox(modifier = Modifier.fillMaxSize()) {
+            Text(stringResource(Res.string.no_entries), fontSize = 20.sp, modifier = Modifier.align(Center))
         }
         return
     }
@@ -176,34 +176,40 @@ private fun Recipes(state: RecipesState.Success) {
         }
     }
 
-    LazyColumn(state = listState, contentPadding = PaddingValues(bottom = 70.dp)) {
-        val filteredList = recipes
-            .filter { tagsToShow.isEmpty() || it.tags.any { tag -> tag in tagsToShow } }
-            .let { list ->
-                if (filter.isEmpty()) {
-                    list.sortedWith(sort.comparator)
-                } else {
-                    list
-                        .filter { it.matchesFilter(filter.trim()) }
-                        .sortedWith(compareByDescending<RecipeDto> {
-                            it.title.startsWith(filter.trim(), ignoreCase = true)
-                        }.thenByDescending {
-                            it.title.contains(filter.trim(), ignoreCase = true)
-                        })
+    ReloadableBox(modifier = Modifier.fillMaxSize()) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            state = listState,
+            contentPadding = PaddingValues(bottom = 70.dp),
+        ) {
+            val filteredList = recipes
+                .filter { tagsToShow.isEmpty() || it.tags.any { tag -> tag in tagsToShow } }
+                .let { list ->
+                    if (filter.isEmpty()) {
+                        list.sortedWith(sort.comparator)
+                    } else {
+                        list
+                            .filter { it.matchesFilter(filter.trim()) }
+                            .sortedWith(compareByDescending<RecipeDto> {
+                                it.title.startsWith(filter.trim(), ignoreCase = true)
+                            }.thenByDescending {
+                                it.title.contains(filter.trim(), ignoreCase = true)
+                            })
+                    }
                 }
-            }
 
-        items(
-            count = filteredList.size,
-            key = { i -> filteredList[i].id },
-            itemContent = { i ->
-                val recipe = filteredList[i]
+            items(
+                count = filteredList.size,
+                key = { i -> filteredList[i].id },
+                itemContent = { i ->
+                    val recipe = filteredList[i]
 
-                SwipeableRecipeItem(recipe)
+                    SwipeableRecipeItem(recipe)
 
-                if (i != filteredList.lastIndex) HorizontalDivider(modifier = Modifier.animateItem())
-            },
-        )
+                    if (i != filteredList.lastIndex) HorizontalDivider(modifier = Modifier.animateItem())
+                },
+            )
+        }
     }
 }
 

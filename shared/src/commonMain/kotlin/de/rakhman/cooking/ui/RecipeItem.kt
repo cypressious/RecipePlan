@@ -1,7 +1,6 @@
 package de.rakhman.cooking.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -88,15 +87,14 @@ fun RecipeItem(
 
 @Composable
 fun RecipeTag(tag: String) {
-    val shape = RoundedCornerShape(8.dp)
+    val colors = tagColors(tag)
     Text(
         text = tag,
         fontSize = 14.sp,
-        color = MaterialTheme.colorScheme.onTertiaryContainer,
+        color = colors.content,
         modifier = Modifier
             .padding(top = 4.dp, end = 4.dp)
-            .border(1.dp, MaterialTheme.colorScheme.outline, shape)
-            .background(MaterialTheme.colorScheme.tertiaryContainer, shape)
+            .background(colors.container, RoundedCornerShape(8.dp))
             .padding(vertical = 2.dp, horizontal = 8.dp)
     )
 }
@@ -104,14 +102,15 @@ fun RecipeTag(tag: String) {
 /** A tag that can be selected. Unlike [RecipeTag], it takes up at least 48.dp in height, so that it's easy to tap. */
 @Composable
 fun SelectableRecipeTag(tag: String, selected: Boolean, onClick: () -> Unit) {
+    val colors = tagColors(tag)
     FilterChip(
         selected = selected,
         onClick = onClick,
         label = { Text(tag) },
         colors = FilterChipDefaults.filterChipColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
-            selectedContainerColor = MaterialTheme.colorScheme.tertiaryContainer,
-            selectedLabelColor = MaterialTheme.colorScheme.onTertiaryContainer,
+            selectedContainerColor = colors.container,
+            selectedLabelColor = colors.content,
         ),
     )
 }
