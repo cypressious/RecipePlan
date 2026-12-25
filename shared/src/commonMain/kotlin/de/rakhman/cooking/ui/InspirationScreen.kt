@@ -132,7 +132,8 @@ private fun InspirationCard(
         colors = CardDefaults.cardColors()
             .copy(if (isChecked) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainer)
     ) {
-        RecipeItem(recipe, slotRight = {
+        RecipePhoto(recipe, Modifier.fillMaxWidth().height(160.dp))
+        RecipeItem(recipe, showPhoto = false, slotRight = {
             AnimatedVisibility(visible = isChecked) {
                 Icon(
                     imageVector = Icons.Default.Check,

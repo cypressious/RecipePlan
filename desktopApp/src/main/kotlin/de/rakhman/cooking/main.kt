@@ -1,17 +1,21 @@
 package de.rakhman.cooking
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.unit.*
 import androidx.compose.ui.window.*
 import de.rakhman.cooking.backend.SheetsQuickstart
 import de.rakhman.cooking.database.DriverFactory
 import de.rakhman.cooking.events.ErrorEvent
+import de.rakhman.cooking.photos.RecipePhotos
 import de.rakhman.cooking.states.launchRecipesState
 import de.rakhman.cooking.ui.App
+import de.rakhman.cooking.ui.LocalRecipePhotos
 import io.sellmair.evas.Events
 import io.sellmair.evas.States
 import io.sellmair.evas.collectEventsAsync
 import io.sellmair.evas.compose.installEvas
 import kotlinx.coroutines.*
+import java.io.File
 import java.util.*
 
 fun main() {
@@ -42,13 +46,16 @@ fun main() {
         )
     }
 
+    val photos = RecipePhotos(File(System.getProperty("java.io.tmpdir"), "recipeplan-photos"))
     singleWindowApplication(
         state = WindowState(width = 400.dp, height = 700.dp, position = WindowPosition(1100.dp, 50.dp)),
         title = "Recipe Plan",
         alwaysOnTop = true,
     ) {
         installEvas(events, states) {
-            App()
+            CompositionLocalProvider(LocalRecipePhotos provides photos) {
+                App()
+            }
         }
     }
 }

@@ -9,6 +9,7 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.coroutineScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -21,15 +22,18 @@ import de.rakhman.cooking.events.ErrorEvent
 import de.rakhman.cooking.events.ReloadEvent
 import de.rakhman.cooking.events.SignInEvent
 import de.rakhman.cooking.navigation.requestAddSharedText
+import de.rakhman.cooking.photos.RecipePhotos
 import de.rakhman.cooking.states.SignInState
 import de.rakhman.cooking.states.launchRecipesState
 import de.rakhman.cooking.ui.App
+import de.rakhman.cooking.ui.LocalRecipePhotos
 import io.sellmair.evas.Events
 import io.sellmair.evas.States
 import io.sellmair.evas.collectEventsAsync
 import io.sellmair.evas.compose.installEvas
 import io.sellmair.evas.emit
 import kotlinx.coroutines.*
+import java.io.File
 import kotlin.time.Duration.Companion.seconds
 
 
@@ -49,9 +53,13 @@ class MainActivity : ComponentActivity() {
         // Initialize the daily background reload worker
         WorkManagerInitializer.initialize(applicationContext)
 
+        // Not part of the backup, as the photos can be downloaded again.
+        val photos = RecipePhotos(File(noBackupFilesDir, "photos"))
         setContent {
             installEvas(events, states) {
-                App()
+                CompositionLocalProvider(LocalRecipePhotos provides photos) {
+                    App()
+                }
             }
         }
 

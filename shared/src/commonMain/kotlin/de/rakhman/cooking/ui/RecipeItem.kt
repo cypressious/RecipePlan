@@ -11,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.*
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.*
 import androidx.compose.ui.unit.*
 import de.rakhman.cooking.getContext
@@ -24,6 +25,7 @@ import recipeplan.shared.generated.resources.*
 fun RecipeItem(
     recipe: RecipeDto,
     modifier: Modifier = Modifier,
+    showPhoto: Boolean = true,
     slotLeft: (@Composable RowScope.() -> Unit)? = null,
     slotRight: (@Composable RowScope.() -> Unit)? = null,
 ) {
@@ -79,6 +81,11 @@ fun RecipeItem(
                     }
                 }
             }
+        }
+
+        if (showPhoto) {
+            // Not higher than the text of a recipe with a link, so that the row doesn't grow when the photo appears.
+            RecipePhoto(recipe, Modifier.size(56.dp).clip(RoundedCornerShape(8.dp)))
         }
 
         slotRight?.invoke(this)
