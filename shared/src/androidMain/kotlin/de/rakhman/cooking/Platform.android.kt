@@ -18,6 +18,8 @@ import de.rakhman.cooking.ui.LightColorScheme
 
 actual typealias PlatformContext = Context
 
+actual val isPullToRefreshSupported = true
+
 actual fun openUrl(url: String, c: PlatformContext) {
     try {
         val browserIntent = url.toUrlIntent()

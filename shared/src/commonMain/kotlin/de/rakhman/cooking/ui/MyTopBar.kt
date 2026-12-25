@@ -1,6 +1,5 @@
 package de.rakhman.cooking.ui
 
-import androidx.compose.animation.core.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Refresh
@@ -8,21 +7,14 @@ import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.*
-import androidx.compose.ui.graphics.*
 import androidx.compose.ui.tooling.preview.Preview
-import de.rakhman.cooking.events.ReloadEvent
 import de.rakhman.cooking.navigation.LocalNavigator
 import de.rakhman.cooking.navigation.Screen
 import de.rakhman.cooking.navigation.rememberNavigator
-import de.rakhman.cooking.states.SyncState
 import io.sellmair.evas.Events
 import io.sellmair.evas.States
-import io.sellmair.evas.compose.EvasLaunching
-import io.sellmair.evas.compose.composeValue
 import io.sellmair.evas.compose.installEvas
-import io.sellmair.evas.emit
 import org.jetbrains.compose.resources.stringResource
 import recipeplan.shared.generated.resources.*
 
@@ -60,25 +52,13 @@ fun MyTopBar() {
         },
         actions = {
             if (isTabRoot) {
-                val syncState = SyncState.composeValue()
-                IconButton(onClick = EvasLaunching { if (!syncState.isSyncing) ReloadEvent.emit() }) {
-                    val infiniteTransition = rememberInfiniteTransition()
-                    val rotation by infiniteTransition.animateFloat(
-                        initialValue = 0f,
-                        targetValue = 360f,
-                        animationSpec = infiniteRepeatable(
-                            animation = tween(durationMillis = 1000, easing = LinearEasing),
-                            repeatMode = RepeatMode.Restart
+                if (!LocalPullToRefreshSupported.current) {
+                    IconButton(onClick = reload()) {
+                        Icon(
+                            imageVector = Icons.Filled.Refresh,
+                            contentDescription = stringResource(Res.string.reload),
                         )
-                    )
-
-                    Icon(
-                        imageVector = Icons.Filled.Refresh,
-                        contentDescription = stringResource(Res.string.reload),
-                        modifier = Modifier.graphicsLayer {
-                            rotationZ = if (syncState.isSyncing) rotation else 0f
-                        }
-                    )
+                    }
                 }
 
                 IconButton(onClick = { navigator.navigate(Screen.Inspiration) }) {

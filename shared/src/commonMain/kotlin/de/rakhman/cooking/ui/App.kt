@@ -96,6 +96,7 @@ fun App() {
                     Column {
                         MyTopBar()
                         SignInBanner()
+                        if (isTabRoot) SyncProgressBar()
                     }
                 },
                 bottomBar = { if (currentScreen.hasBottomBar) MyBottomBar() },

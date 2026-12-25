@@ -29,8 +29,10 @@ import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 fun PlanScreen(modifier: Modifier, isShop: Boolean) {
-    val recipeState = RecipesState.composeValue() as? Success ?: return
-    Box(modifier = modifier.fillMaxSize()) {
+    val recipeState = RecipesState.composeValue()
+    ReloadableBox(modifier = modifier.fillMaxSize()) {
+        if (recipeState !is Success) return@ReloadableBox
+
         val planRecipes =
             (if (isShop) recipeState.shop else recipeState.plan)
                 .mapNotNull { recipeState.byId[it] }
@@ -46,7 +48,7 @@ fun PlanScreen(modifier: Modifier, isShop: Boolean) {
         }
 
         LazyColumn(
-            modifier = Modifier.fillMaxHeight(),
+            modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(bottom = (16 + 64).dp),
         ) {
             items(
