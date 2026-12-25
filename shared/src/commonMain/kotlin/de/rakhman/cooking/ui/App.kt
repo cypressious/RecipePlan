@@ -98,7 +98,7 @@ fun App() {
                         SignInBanner()
                     }
                 },
-                bottomBar = { if (currentScreen != Settings && currentScreen !is Add) MyBottomBar() },
+                bottomBar = { if (currentScreen.hasBottomBar) MyBottomBar() },
                 floatingActionButton = {
                     AnimatedVisibility(
                         visible = isTabRoot,
@@ -117,8 +117,11 @@ fun App() {
                 snackbarHost = { SwipeableSnackbarHost(hostState = snackbarHostState) },
                 modifier = Modifier.imePadding()
             ) { innerPadding ->
+                val paddings = remember(innerPadding) {
+                    ScreenPaddings(innerPadding, isBottomBarShown = { navigator.currentScreen.hasBottomBar })
+                }
                 NavigatorDisplay(navigator) { screen ->
-                    val modifier = Modifier.padding(innerPadding)
+                    val modifier = Modifier.padding(paddings.forScreen(screen.hasBottomBar))
                     when (screen) {
                         Plan -> PlanScreen(modifier, false)
                         Shop -> PlanScreen(modifier, true)
@@ -132,6 +135,8 @@ fun App() {
         }
     }
 }
+
+private val Screen.hasBottomBar get() = this != Screen.Settings && this !is Screen.Add
 
 @Composable
 fun SwipeableSnackbarHost(hostState: SnackbarHostState) {
