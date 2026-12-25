@@ -22,8 +22,6 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 
-private const val MIN_SIZE = 200
-private const val MAX_SIZE = 800
 private const val MAX_PHOTOS_IN_MEMORY = 24
 private val RETRY_WITHOUT_PHOTO_AFTER = 30.days
 private val RETRY_FAILED_AFTER = 5.minutes
@@ -32,13 +30,13 @@ private val DELAY_BEFORE_DOWNLOAD = 300.milliseconds
 private val DELAY_BETWEEN_INSTAGRAM_REQUESTS = 2.seconds
 
 /**
- * Loads the photos of recipes from their web pages when they are shown, and keeps scaled-down copies in [directory].
+ * Loads the photos of recipes from their web pages or Google Docs when they are shown, and keeps scaled-down copies in [directory].
  *
  * The URLs of the photos aren't stored in the Sheet, because those of Instagram expire after a few days.
  */
 class RecipePhotos(
     private val directory: File,
-    private val download: (recipeUrl: String) -> ByteArray? = ::downloadPhoto,
+    private val download: suspend (recipeUrl: String) -> ByteArray?,
 ) {
     private class Site {
         val mutex = Mutex()
@@ -87,7 +85,7 @@ class RecipePhotos(
             // Finishes a download that has started even if the recipe is scrolled away.
             withContext(NonCancellable) {
                 try {
-                    val photo = download(recipeUrl)?.let { scalePhoto(it, MIN_SIZE, MAX_SIZE) }
+                    val photo = download(recipeUrl)?.let { scalePhoto(it) }
                     directory.mkdirs()
                     if (photo != null) file.writeAtomically(photo) else noPhotoFile(recipeUrl).writeBytes(ByteArray(0))
                 } catch (e: SiteBlockedException) {
@@ -102,7 +100,8 @@ class RecipePhotos(
                     failedUntil[recipeUrl] = TimeSource.Monotonic.markNow() + RETRY_FAILED_AFTER
                 }
             }
-            if (isInstagramUrl(recipeUrl)) delay(DELAY_BETWEEN_INSTAGRAM_REQUESTS)
+            // The photo of a Doc may come from Instagram, too.
+            if (isInstagramUrl(recipeUrl) || googleDocId(recipeUrl) != null) delay(DELAY_BETWEEN_INSTAGRAM_REQUESTS)
         }
     }
 
@@ -129,7 +128,7 @@ class RecipePhotos(
     }
 
     private fun photoFile(recipeUrl: String) = File(directory, "${hash(recipeUrl)}.jpg")
-    private fun noPhotoFile(recipeUrl: String) = File(directory, "${hash(recipeUrl)}.none")
+    private fun noPhotoFile(recipeUrl: String) = File(directory, "${hash(recipeUrl)}.nophoto")
 
     private fun hash(recipeUrl: String): String =
         MessageDigest.getInstance("SHA-256").digest(recipeUrl.toByteArray()).joinToString("") { "%02x".format(it) }

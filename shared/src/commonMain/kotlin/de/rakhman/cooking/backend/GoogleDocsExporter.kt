@@ -5,33 +5,36 @@ import com.google.api.client.http.ByteArrayContent
 import com.google.api.services.drive.Drive
 import com.google.api.services.drive.model.File
 import com.google.api.services.drive.model.Permission
+import kotlin.io.encoding.Base64
 
 private const val MIME_TYPE_GOOGLE_DOC = "application/vnd.google-apps.document"
+
+/** The file property with the URL the Doc was created from. It's readable for everybody the Doc is shared with. */
+internal const val PROPERTY_SOURCE_URL = "sourceUrl"
+private const val MAX_PROPERTY_BYTES = 124
+
+private const val MAX_PHOTO_WIDTH = 320
+private const val MAX_PHOTO_HEIGHT = 400
+
+/** @property jpeg A photo of the size [width] x [height] pixels. */
+class DocPhoto(val jpeg: ByteArray, val width: Int, val height: Int)
 
 class CreatedDoc(val id: String, val url: String)
 
 /**
- * Creates a Google Doc containing a link to [sourceUrl] followed by [text].
+ * Creates a Google Doc containing a link to [sourceUrl], followed by [photo] and [text].
  * The content is uploaded as HTML and converted to a Google Doc by Drive.
  */
-fun createGoogleDoc(drive: Drive, title: String, text: String, sourceUrl: String): CreatedDoc {
-    val html = buildString {
-        append("<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>")
-        append(escapeHtml(title))
-        append("</title></head><body>")
-        append("<p><a href=\"").append(escapeHtml(sourceUrl)).append("\">")
-        append(escapeHtml(sourceUrl)).append("</a></p>")
-        for (paragraph in text.split(Regex("""\n\s*\n"""))) {
-            append("<p>")
-            append(paragraph.lines().joinToString("<br>") { escapeHtml(it) })
-            append("</p>")
-        }
-        append("</body></html>")
-    }
+fun createGoogleDoc(drive: Drive, title: String, text: String, sourceUrl: String, photo: DocPhoto?): CreatedDoc {
+    val html = docHtml(title, text, sourceUrl, photo)
 
     val metadata = File().apply {
         name = title
         mimeType = MIME_TYPE_GOOGLE_DOC
+        // Drive rejects longer properties.
+        if ((PROPERTY_SOURCE_URL + sourceUrl).encodeToByteArray().size <= MAX_PROPERTY_BYTES) {
+            properties = mapOf(PROPERTY_SOURCE_URL to sourceUrl)
+        }
     }
     val created = drive.files()
         .create(metadata, ByteArrayContent("text/html", html.encodeToByteArray()))
@@ -42,6 +45,31 @@ fun createGoogleDoc(drive: Drive, title: String, text: String, sourceUrl: String
         url = created.webViewLink ?: "https://docs.google.com/document/d/${created.id}/edit",
     )
 }
+
+internal fun docHtml(title: String, text: String, sourceUrl: String, photo: DocPhoto?): String =
+    buildString {
+        append("<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>")
+        append(escapeHtml(title))
+        append("</title></head><body>")
+        append("<p><a href=\"").append(escapeHtml(sourceUrl)).append("\">")
+        append(escapeHtml(sourceUrl)).append("</a></p>")
+        if (photo != null) {
+            val scale = minOf(
+                1f,
+                MAX_PHOTO_WIDTH.toFloat() / photo.width,
+                MAX_PHOTO_HEIGHT.toFloat() / photo.height,
+            )
+            append("<p><img src=\"data:image/jpeg;base64,").append(Base64.encode(photo.jpeg))
+            append("\" width=\"").append((photo.width * scale).toInt())
+            append("\" height=\"").append((photo.height * scale).toInt()).append("\"></p>")
+        }
+        for (paragraph in text.split(Regex("""\n\s*\n"""))) {
+            append("<p>")
+            append(paragraph.lines().joinToString("<br>") { escapeHtml(it) })
+            append("</p>")
+        }
+        append("</body></html>")
+    }
 
 /**
  * Result of [copyPermissions].

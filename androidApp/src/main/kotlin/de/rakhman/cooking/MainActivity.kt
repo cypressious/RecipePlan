@@ -22,6 +22,7 @@ import de.rakhman.cooking.events.ErrorEvent
 import de.rakhman.cooking.events.ReloadEvent
 import de.rakhman.cooking.events.SignInEvent
 import de.rakhman.cooking.navigation.requestAddSharedText
+import de.rakhman.cooking.photos.PhotoDownloader
 import de.rakhman.cooking.photos.RecipePhotos
 import de.rakhman.cooking.states.SignInState
 import de.rakhman.cooking.states.launchRecipesState
@@ -54,7 +55,7 @@ class MainActivity : ComponentActivity() {
         WorkManagerInitializer.initialize(applicationContext)
 
         // Not part of the backup, as the photos can be downloaded again.
-        val photos = RecipePhotos(File(noBackupFilesDir, "photos"))
+        val photos = RecipePhotos(File(noBackupFilesDir, "photos"), PhotoDownloader(servicesDeferred)::download)
         setContent {
             installEvas(events, states) {
                 CompositionLocalProvider(LocalRecipePhotos provides photos) {

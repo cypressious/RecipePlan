@@ -9,7 +9,13 @@ import de.rakhman.cooking.PlatformContext
 import de.rakhman.cooking.backend.GoogleServices
 import de.rakhman.cooking.backend.copyPermissions
 import de.rakhman.cooking.backend.createGoogleDoc
+import de.rakhman.cooking.backend.DocPhoto
+import de.rakhman.cooking.backend.InstagramPost
 import de.rakhman.cooking.backend.fetchInstagramCaption
+import de.rakhman.cooking.photos.downloadImage
+import de.rakhman.cooking.photos.scalePhoto
+import org.jetbrains.compose.resources.decodeToImageBitmap
+import java.io.IOException
 import de.rakhman.cooking.events.*
 import de.rakhman.cooking.navigation.NavigationRequest
 import de.rakhman.cooking.navigation.Screen
@@ -159,7 +165,7 @@ private suspend fun convertInstagramToDoc(event: ConvertInstagramToDocEvent, ser
             post.caption.lineSequence().map { it.trim() }.first { it.isNotEmpty() }.take(100)
         }
         val drive = services.await().drive
-        val doc = createGoogleDoc(drive, title, post.caption, post.canonicalUrl)
+        val doc = createGoogleDoc(drive, title, post.caption, post.canonicalUrl, downloadDocPhoto(post))
 
         val spreadSheetsId = SettingsState.value()?.spreadSheetsId
         val message = if (spreadSheetsId != null) {
@@ -188,6 +194,18 @@ private suspend fun convertInstagramToDoc(event: ConvertInstagramToDocEvent, ser
         ErrorEvent(e).emit()
         InstagramConvertedEvent(event.instagramUrl, null, null).emit()
     }
+}
+
+/** The photo of [post], or null if it can't be loaded, as the Doc is also useful without it. */
+private fun downloadDocPhoto(post: InstagramPost): DocPhoto? {
+    val jpeg = try {
+        post.photoUrl?.let(::downloadImage)?.let(::scalePhoto) ?: return null
+    } catch (e: IOException) {
+        e.printStackTrace()
+        return null
+    }
+    val bitmap = jpeg.decodeToImageBitmap()
+    return DocPhoto(jpeg, bitmap.width, bitmap.height)
 }
 
 context(c: RecipeContext)

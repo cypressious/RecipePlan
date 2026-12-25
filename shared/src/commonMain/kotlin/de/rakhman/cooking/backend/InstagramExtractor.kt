@@ -6,13 +6,15 @@ import com.google.gson.JsonArray
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import de.rakhman.cooking.photos.findPhotoUrl
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.net.HttpURLConnection
 import java.net.URI
 
-class InstagramPost(val caption: String, val canonicalUrl: String)
+/** @property photoUrl The URL of the photo, which expires after a few days, or null if none was found. */
+class InstagramPost(val caption: String, val canonicalUrl: String, val photoUrl: String?)
 
 class InstagramCaptionNotFoundException(url: String, details: List<String>) :
     Exception("Could not find the description of $url (${details.joinToString("; ")})")
@@ -75,8 +77,9 @@ suspend fun fetchInstagramCaption(url: String): InstagramPost = withContext(Disp
     for ([pageUrl, userAgent] in attempts) {
         ensureActive()
         try {
-            val caption = extractCaption(httpGet(pageUrl, userAgent), shortcode = code)
-            if (caption != null) return@withContext InstagramPost(caption, canonicalUrl)
+            val html = httpGet(pageUrl, userAgent)
+            val caption = extractCaption(html, shortcode = code)
+            if (caption != null) return@withContext InstagramPost(caption, canonicalUrl, findPhotoUrl(html, pageUrl))
             failures += "no caption in $pageUrl"
         } catch (e: java.io.IOException) {
             failures += "$pageUrl: $e"
