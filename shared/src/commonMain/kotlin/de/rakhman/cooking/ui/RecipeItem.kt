@@ -5,12 +5,13 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.*
-import androidx.compose.ui.draw.*
 import androidx.compose.ui.text.style.*
 import androidx.compose.ui.unit.*
 import de.rakhman.cooking.getContext
@@ -85,25 +86,31 @@ fun RecipeItem(
 }
 
 @Composable
-fun RecipeTag(string: String, selected: Boolean = true, clickable: Boolean = false, onClick: () -> Unit = { }) {
+fun RecipeTag(tag: String) {
     val shape = RoundedCornerShape(8.dp)
-    val modifier = Modifier
-        .padding(top = 4.dp, end = 4.dp)
-        .border(1.dp, MaterialTheme.colorScheme.outline, shape)
-        .background(
-            if (selected) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.surfaceContainer,
-            shape
-        )
-        .clip(shape)
-        .clickable(clickable, onClick = onClick)
-        .padding(vertical = 2.dp, horizontal = 8.dp)
-
-
     Text(
-        text = string,
+        text = tag,
         fontSize = 14.sp,
-        color = if (selected) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = modifier
+        color = MaterialTheme.colorScheme.onTertiaryContainer,
+        modifier = Modifier
+            .padding(top = 4.dp, end = 4.dp)
+            .border(1.dp, MaterialTheme.colorScheme.outline, shape)
+            .background(MaterialTheme.colorScheme.tertiaryContainer, shape)
+            .padding(vertical = 2.dp, horizontal = 8.dp)
     )
 }
 
+/** A tag that can be selected. Unlike [RecipeTag], it takes up at least 48.dp in height, so that it's easy to tap. */
+@Composable
+fun SelectableRecipeTag(tag: String, selected: Boolean, onClick: () -> Unit) {
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = { Text(tag) },
+        colors = FilterChipDefaults.filterChipColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            selectedContainerColor = MaterialTheme.colorScheme.tertiaryContainer,
+            selectedLabelColor = MaterialTheme.colorScheme.onTertiaryContainer,
+        ),
+    )
+}
