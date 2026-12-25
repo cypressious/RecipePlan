@@ -18,12 +18,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import de.rakhman.cooking.photos.RecipePhotos
 import de.rakhman.cooking.states.RecipeDto
-
-const val RECIPE_PHOTO_TEST_TAG = "recipe-photo"
 
 /** Null, e.g. in tests, means that no photos are shown. */
 val LocalRecipePhotos = staticCompositionLocalOf<RecipePhotos?> { null }
@@ -69,7 +66,7 @@ fun RecipePhoto(
             bitmap = loadedPhoto,
             // Decorative: the title is next to it.
             contentDescription = null,
-            modifier = modifier.testTag(RECIPE_PHOTO_TEST_TAG),
+            modifier = modifier,
             contentScale = ContentScale.Crop,
         )
     } else if (isLoading) {

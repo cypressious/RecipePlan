@@ -6,6 +6,7 @@ import androidx.compose.ui.window.*
 import de.rakhman.cooking.backend.SheetsQuickstart
 import de.rakhman.cooking.database.DriverFactory
 import de.rakhman.cooking.events.ErrorEvent
+import de.rakhman.cooking.photos.PhotoDownloader
 import de.rakhman.cooking.photos.RecipePhotos
 import de.rakhman.cooking.states.launchRecipesState
 import de.rakhman.cooking.ui.App
@@ -25,6 +26,7 @@ fun main() {
     val states = States()
 
     val scope = CoroutineScope(Dispatchers.Main + events + states)
+    val services = scope.async(Dispatchers.IO) { SheetsQuickstart.getGoogleServices() }
     scope.launch {
         val driver = DriverFactory().createDriver()
         val database = Database(driver)
@@ -39,14 +41,15 @@ fun main() {
 
         launchRecipesState(
             database = database,
-            services = async(Dispatchers.IO) {
-                SheetsQuickstart.getGoogleServices()
-            },
+            services = services,
             platformContext = PlatformContext
         )
     }
 
-    val photos = RecipePhotos(File(System.getProperty("java.io.tmpdir"), "recipeplan-photos"))
+    val photos = RecipePhotos(
+        directory = File(System.getProperty("java.io.tmpdir"), "recipeplan-photos"),
+        download = PhotoDownloader(services)::download,
+    )
     singleWindowApplication(
         state = WindowState(width = 400.dp, height = 700.dp, position = WindowPosition(1100.dp, 50.dp)),
         title = "Recipe Plan",

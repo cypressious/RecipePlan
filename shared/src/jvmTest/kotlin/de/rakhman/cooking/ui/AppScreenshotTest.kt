@@ -135,7 +135,6 @@ abstract class AppScreenshotTest(private val locale: Locale) {
         withTestPhotos { photos ->
             setUpApp(photos)
             click(hasText(string(Res.string.recipes)))
-            waitForPhotos(2)
             assertAppMatchesGolden("recipes-with-photos")
         }
     }
@@ -145,7 +144,6 @@ abstract class AppScreenshotTest(private val locale: Locale) {
         withTestPhotos { photos ->
             setUpApp(photos)
             click(hasContentDescription(string(Res.string.inspiration)))
-            waitForPhotos(1)
             assertAppMatchesGolden("inspiration-with-photos")
         }
     }
@@ -153,14 +151,12 @@ abstract class AppScreenshotTest(private val locale: Locale) {
     private fun withTestPhotos(block: (RecipePhotos) -> Unit) {
         val directory = createTempDirectory().toFile()
         try {
-            block(RecipePhotos(directory) { testPhoto(800, 600) })
+            val photos = RecipePhotos(directory) { testPhoto(800, 600) }
+            // Loaded before the app starts, so that the screenshot doesn't depend on how long it takes.
+            runBlocking { recipes.mapNotNull { it.url }.forEach { photos.load(it) } }
+            block(photos)
         } finally {
             directory.deleteRecursively()
         }
-    }
-
-    private fun ComposeUiTest.waitForPhotos(count: Int) = waitUntil(timeoutMillis = 10_000) {
-        // Unmerged, because the clickable rows merge the semantics of their photos.
-        onAllNodesWithTag(RECIPE_PHOTO_TEST_TAG, useUnmergedTree = true).fetchSemanticsNodes().size == count
     }
 }

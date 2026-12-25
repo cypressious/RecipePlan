@@ -154,6 +154,11 @@ Write code that uses them:
   them when they are shown and keeps scaled-down copies. Don't store photo URLs in the Sheet: Instagram's expire after
   a few days, and it answers 429 after a few quick requests. Tests show no photos unless they provide
   `LocalRecipePhotos`.
+- With the `drive.file` scope, the app can only read the content of Docs it created for the current user, not of those
+  the Sheet's other users created. So the photo in a Doc is only readable for its creator; for others, the Doc's
+  `sourceUrl` property (readable with `drive.metadata.readonly`) leads to the Instagram post.
+- Drive keeps `data:` images when it converts HTML to a Doc. Exporting a Doc as `application/zip` returns its HTML and
+  images.
 - Swipeable items in a scrolling list use `ListItemSwipeToDismissBox` (`ui/RecipesScreen.kt`), not a plain
   `SwipeToDismissBox`. Compose chooses swipe or scroll from the first touch slop of movement, so a drag that starts
   flat swipes the item. The wrapper triples the swipe's touch slop via `LocalViewConfiguration`.
