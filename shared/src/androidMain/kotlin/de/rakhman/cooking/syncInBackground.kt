@@ -12,7 +12,7 @@ import kotlinx.coroutines.withContext
 
 context(context: Context)
 suspend fun syncInBackground() {
-    val authz = handleAuthz().await() ?: return
+    val authz = handleAuthz() as? AuthzOutcome.Authorized ?: return
 
     val driver = DriverFactory(context).createDriver()
     val database = Database(driver)
@@ -23,7 +23,7 @@ suspend fun syncInBackground() {
     withContext(Dispatchers.IO) {
         val recipeContext = RecipeContext(
             database = DatabaseRepository(database),
-            sheets = SheetsRepository(buildGoogleServices(authz.toCredentials()).sheets, spreadSheetsId),
+            sheets = SheetsRepository(buildGoogleServices(authz.result.toCredentials()).sheets, spreadSheetsId),
             platformContext = context
         )
         context(recipeContext) {
