@@ -43,7 +43,9 @@ sealed class RecipesState : State {
     }
 }
 
-class RecipeDto private constructor(
+/** A data class, so that a sync without changes results in an equal [RecipesState] and doesn't recompose the lists. */
+@ConsistentCopyVisibility
+data class RecipeDto private constructor(
     val id: Long,
     val title: String,
     val url: String?,

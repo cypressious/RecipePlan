@@ -7,4 +7,4 @@ package de.rakhman.cooking.photos
 internal expect fun scalePhoto(image: ByteArray, minSize: Int, maxSize: Int): ByteArray?
 
 /** Scales [image] to the size in which photos are saved, or returns null if it isn't a photo, but e.g. an icon. */
-internal fun scalePhoto(image: ByteArray): ByteArray? = scalePhoto(image, minSize = 200, maxSize = 800)
+internal fun scalePhoto(image: ByteArray): ByteArray? = scalePhoto(image, minSize = 200, maxSize = PhotoSize.Large.maxSize)

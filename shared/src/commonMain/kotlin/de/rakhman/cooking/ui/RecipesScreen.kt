@@ -11,6 +11,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.*
+import androidx.compose.material3.SwipeToDismissBoxValue.Settled
 import androidx.compose.material3.SwipeToDismissBoxValue.StartToEnd
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.Saver
@@ -165,6 +166,24 @@ private fun Recipes(state: RecipesState.Success) {
         return
     }
 
+    val filteredList = remember(recipes, tagsToShow, filter, sort) {
+        recipes
+            .filter { tagsToShow.isEmpty() || it.tags.any { tag -> tag in tagsToShow } }
+            .let { list ->
+                if (filter.isEmpty()) {
+                    list.sortedWith(sort.comparator)
+                } else {
+                    list
+                        .filter { it.matchesFilter(filter.trim()) }
+                        .sortedWith(compareByDescending<RecipeDto> {
+                            it.title.startsWith(filter.trim(), ignoreCase = true)
+                        }.thenByDescending {
+                            it.title.contains(filter.trim(), ignoreCase = true)
+                        })
+                }
+            }
+    }
+
     val listState = rememberLazyListState()
     // Scroll to the top when the filter or sort order changes, but not when coming back to this screen.
     var scrolledToTopFor by rememberSaveable { mutableStateOf(filter + sort.name) }
@@ -182,22 +201,6 @@ private fun Recipes(state: RecipesState.Success) {
             state = listState,
             contentPadding = PaddingValues(bottom = 70.dp),
         ) {
-            val filteredList = recipes
-                .filter { tagsToShow.isEmpty() || it.tags.any { tag -> tag in tagsToShow } }
-                .let { list ->
-                    if (filter.isEmpty()) {
-                        list.sortedWith(sort.comparator)
-                    } else {
-                        list
-                            .filter { it.matchesFilter(filter.trim()) }
-                            .sortedWith(compareByDescending<RecipeDto> {
-                                it.title.startsWith(filter.trim(), ignoreCase = true)
-                            }.thenByDescending {
-                                it.title.contains(filter.trim(), ignoreCase = true)
-                            })
-                    }
-                }
-
             items(
                 count = filteredList.size,
                 key = { i -> filteredList[i].id },
@@ -221,6 +224,8 @@ private fun LazyItemScope.SwipeableRecipeItem(recipe: RecipeDto) {
     ListItemSwipeToDismissBox(
         state = dismissState,
         backgroundContent = {
+            // Not composed for every item while scrolling.
+            if (dismissState.dismissDirection == Settled) return@ListItemSwipeToDismissBox
             Icon(
                 imageVector = if (dismissState.dismissDirection == StartToEnd) PlanIcon else Icons.Filled.ShoppingCart,
                 contentDescription = if (dismissState.dismissDirection == StartToEnd) {
