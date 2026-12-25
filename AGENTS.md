@@ -69,6 +69,9 @@ Kotlin Multiplatform app with Compose Multiplatform. Only two targets: Android a
   matches what CI (`build.yml`) runs. CI skips the network tests.
 - In Claude Code cloud sessions, the build needs `dl.google.com` (Google's Maven repo) in the network allowlist;
   `maven.google.com` only redirects there.
+  If Maven Central answers 404 for artifacts that exist, add Google's mirror
+  `https://maven-central.storage-download.googleapis.com/maven2/` to the `pluginManagement` and
+  `dependencyResolutionManagement` repositories in a temporary init script (`-I`, `beforeSettings { … }`).
 - Gradle retries downloads on 429 and 5xx; `gradle.properties` raises its internal retry count and backoff
   (`org.gradle.internal.network.retry.*`), as Maven Central rate-limits CI runners.
 - The Android build needs a full JDK 17 (with `jlink`). If `JAVA_HOME` points to IntelliJ's bundled JBR, the
