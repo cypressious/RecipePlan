@@ -17,7 +17,6 @@ private const val COLUMN_DELETED = 2
 private const val COLUMN_COUNTER = 3
 private const val COLUMN_TAGS = 4
 
-/** Changes how often the recipe was cooked by [difference]. */
 class CounterChange(val recipeId: Long, val difference: Int)
 
 class SheetsRepository(

@@ -9,13 +9,10 @@ object ReloadEvent : Event
 
 class DeleteEvent(val id: Long) : Event
 
-/** Set [notify] to false if the UI already shows that the recipe was added. */
 class AddToPlanEvent(val id: Long, val notify: Boolean = true) : Event
 
-/** Set [notify] to false if the UI already shows that the recipe was added. */
 class AddToShopEvent(val id: Long, val notify: Boolean = true) : Event
 
-/** Removes the recipe from the plan. If it was [cooked], its counter is raised. */
 class RemoveFromPlanEvent(val id: Long, val cooked: Boolean) : Event
 
 class RemoveFromShopEvent(val id: Long) : Event
@@ -30,7 +27,6 @@ class UpdateEvent(val id: Long, val title: String, val url: String?, val tags: S
 
 class ErrorEvent(val e: Exception) : Event
 
-/** Shows a snackbar. If [undoEvent] isn't null, it has a button that emits it. */
 class NotificationEvent(val message: String, val undoEvent: UndoPlanChangeEvent? = null) : Event
 
 class DeleteRequestEvent(val recipe: RecipeDto) : Event

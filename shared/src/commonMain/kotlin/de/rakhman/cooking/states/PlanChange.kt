@@ -1,9 +1,7 @@
 package de.rakhman.cooking.states
 
-/** The IDs of the recipes on the plan and the shopping list. */
 data class PlanAndShop(val plan: List<Long>, val shop: List<Long>)
 
-/** A change of the plan and shopping list. If [cookedId] isn't null, it also raised the cooked counter of that recipe. */
 class PlanChange(private val before: PlanAndShop, private val after: PlanAndShop, val cookedId: Long?) {
     val isEmpty: Boolean get() = before == after && cookedId == null
 
