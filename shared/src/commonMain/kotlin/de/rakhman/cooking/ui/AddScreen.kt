@@ -112,7 +112,6 @@ private fun AddForm(modifier: Modifier, initialTarget: Tab, editingRecipe: Recip
         }
         val enabled = title.isNotBlank() && (url.isBlank() || url.matches(urlRegex)) && convertingUrl == null
         val submit = EvasLaunching {
-            // Include a tag that was typed but not confirmed.
             val tags = tags + listOfNotNull(newTag.toTagOrNull())
             if (editingRecipe != null) {
                 NotificationEvent(getString(Res.string.recipe_saved, title.trim())).emitAsync()
@@ -242,7 +241,6 @@ private fun AddForm(modifier: Modifier, initialTarget: Tab, editingRecipe: Recip
     }
 }
 
-/** The entered tag, or null if it's blank. */
 private fun TextFieldState.toTagOrNull(): String? = text.trim().toString().ifEmpty { null }
 
 @Composable
