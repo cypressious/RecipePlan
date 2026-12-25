@@ -14,6 +14,8 @@ import androidx.compose.ui.unit.dp
 import de.rakhman.cooking.navigation.NavigationRequest
 import de.rakhman.cooking.navigation.Screen
 import de.rakhman.cooking.navigation.Tab
+import de.rakhman.cooking.photos.RecipePhotos
+import de.rakhman.cooking.photos.testPhoto
 import de.rakhman.cooking.states.RecipeDto
 import de.rakhman.cooking.states.RecipesState
 import de.rakhman.cooking.states.SettingsState
@@ -25,6 +27,7 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 import recipeplan.shared.generated.resources.*
 import java.util.*
+import kotlin.io.path.createTempDirectory
 import kotlin.random.Random
 import kotlin.test.Test
 
@@ -50,7 +53,7 @@ abstract class AppScreenshotTest(private val locale: Locale) {
         RecipeDto.create(8, "Shakshuka", null, 4, setOf("Vegetarian")),
     )
 
-    private fun ComposeUiTest.setUpApp(): States {
+    private fun ComposeUiTest.setUpApp(photos: RecipePhotos? = null): States {
         // Compose resources use the default locale, for the UI as well as for getString.
         Locale.setDefault(locale)
         val states = States()
@@ -59,7 +62,7 @@ abstract class AppScreenshotTest(private val locale: Locale) {
         setContent {
             installEvas(Events(), states) {
                 // A fixed size and density, so that the screenshots don't depend on the machine's display.
-                CompositionLocalProvider(LocalDensity provides Density(1f), LocalRandom provides Random(0)) {
+                CompositionLocalProvider(LocalDensity provides Density(1f), LocalRandom provides Random(0), LocalRecipePhotos provides photos) {
                     Box(Modifier.testTag("app").size(400.dp, 720.dp)) {
                         App()
                     }
@@ -125,5 +128,39 @@ abstract class AppScreenshotTest(private val locale: Locale) {
         setUpApp()
         click(hasContentDescription(string(Res.string.inspiration)))
         assertAppMatchesGolden("inspiration")
+    }
+
+    @Test
+    fun recipesWithPhotos() = runComposeUiTest {
+        withTestPhotos { photos ->
+            setUpApp(photos)
+            click(hasText(string(Res.string.recipes)))
+            waitForPhotos(2)
+            assertAppMatchesGolden("recipes-with-photos")
+        }
+    }
+
+    @Test
+    fun inspirationWithPhotos() = runComposeUiTest {
+        withTestPhotos { photos ->
+            setUpApp(photos)
+            click(hasContentDescription(string(Res.string.inspiration)))
+            waitForPhotos(1)
+            assertAppMatchesGolden("inspiration-with-photos")
+        }
+    }
+
+    private fun withTestPhotos(block: (RecipePhotos) -> Unit) {
+        val directory = createTempDirectory().toFile()
+        try {
+            block(RecipePhotos(directory) { testPhoto(800, 600) })
+        } finally {
+            directory.deleteRecursively()
+        }
+    }
+
+    private fun ComposeUiTest.waitForPhotos(count: Int) = waitUntil(timeoutMillis = 10_000) {
+        // Unmerged, because the clickable rows merge the semantics of their photos.
+        onAllNodesWithTag(RECIPE_PHOTO_TEST_TAG, useUnmergedTree = true).fetchSemanticsNodes().size == count
     }
 }

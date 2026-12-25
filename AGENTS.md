@@ -150,6 +150,10 @@ Write code that uses them:
       (e.g. `States.requestAddSharedText`).
 - Reloading by hand (`ui/Reload.kt`) is pull-to-refresh on Android and a button in the top bar on desktop. JVM tests
   see the desktop version; provide `LocalPullToRefreshSupported` to test the Android one.
+- Recipe photos (`photos/`, `ui/RecipePhoto.kt`) come from the `og:image` of the recipe's page. Each device downloads
+  them when they are shown and keeps scaled-down copies. Don't store photo URLs in the Sheet: Instagram's expire after
+  a few days, and it answers 429 after a few quick requests. Tests show no photos unless they provide
+  `LocalRecipePhotos`.
 - Swipeable items in a scrolling list use `ListItemSwipeToDismissBox` (`ui/RecipesScreen.kt`), not a plain
   `SwipeToDismissBox`. Compose chooses swipe or scroll from the first touch slop of movement, so a drag that starts
   flat swipes the item. The wrapper triples the swipe's touch slop via `LocalViewConfiguration`.
