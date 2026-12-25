@@ -290,10 +290,6 @@ private suspend fun setDeleted(id: Long) {
 private suspend fun recipeMessage(message: StringResource, recipeId: Long): String? =
     (RecipesState.value() as? Success)?.byId?.get(recipeId)?.let { getString(message, it.title) }
 
-/**
- * Applies [change] to the plan and shopping list, and raises the counter of the recipe [cookedId]. Once that is saved,
- * shows [message] with an undo button.
- */
 context(c: RecipeContext)
 private suspend fun changePlanAndShop(
     message: String?,

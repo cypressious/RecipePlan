@@ -31,9 +31,7 @@ import java.util.*
 import kotlin.test.*
 import kotlin.time.Duration.Companion.seconds
 
-/** Tests undoing changes of the plan and shopping list with a fake Sheets API. */
 class UndoTest {
-    /** The cells of the fake Sheet. */
     private var plan = listOf(1L, 2L, 3L)
     private var shop = listOf(4L, 5L)
     private val counters = Collections.synchronizedMap(mutableMapOf(1L to 5L))
