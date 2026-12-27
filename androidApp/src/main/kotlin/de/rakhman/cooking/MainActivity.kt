@@ -26,6 +26,8 @@ import de.rakhman.cooking.photos.PhotoDownloader
 import de.rakhman.cooking.photos.RecipePhotos
 import de.rakhman.cooking.states.SignInState
 import de.rakhman.cooking.states.launchRecipesState
+import de.rakhman.cooking.states.onSignInFailed
+import de.rakhman.cooking.states.onSignedIn
 import de.rakhman.cooking.ui.App
 import de.rakhman.cooking.ui.LocalRecipePhotos
 import io.sellmair.evas.Events
@@ -82,11 +84,11 @@ class MainActivity : ComponentActivity() {
             } catch (e: ApiException) {
                 // Also thrown if the user cancels the prompt.
                 Log.w("MainActivity", "Sign-in failed or was cancelled.", e)
-                states.setState(SignInState, SignInState.Required)
+                states.onSignInFailed(servicesDeferred)
                 return
             }
             Log.d("MainActivity", "onActivityResult, completing servicesDeferred.")
-            servicesDeferred.complete(buildGoogleServices(authorizationResult.toCredentials()))
+            states.onSignedIn(buildGoogleServices(authorizationResult.toCredentials()), servicesDeferred)
         }
     }
 
@@ -95,12 +97,12 @@ class MainActivity : ComponentActivity() {
         when (val outcome = handleAuthz()) {
             is AuthzOutcome.Authorized -> {
                 Log.d("MainActivity", "authZ successful, completing servicesDeferred.")
-                servicesDeferred.complete(buildGoogleServices(outcome.result.toCredentials()))
+                states.onSignedIn(buildGoogleServices(outcome.result.toCredentials()), servicesDeferred)
             }
 
             // Continues in onActivityResult.
             AuthzOutcome.PromptShown -> Unit
-            AuthzOutcome.Failed -> states.setState(SignInState, SignInState.Required)
+            AuthzOutcome.Failed -> states.onSignInFailed(servicesDeferred)
         }
     }
 
