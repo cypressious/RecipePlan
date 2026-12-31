@@ -51,11 +51,12 @@ class SheetsRepository(
     fun getPlanAndShop(): PlanAndShop {
         val range = readSheetRange(RANGE_PLAN_AND_SHOP)
 
+        // The cells can be edited by hand, so ignore spaces, superfluous commas and other text.
         fun parsePlanCell(elementAtOrNull: Any?): List<Long> {
             return elementAtOrNull
                 ?.toString()
                 ?.split(",")
-                ?.map { it.toLong() }
+                ?.mapNotNull { it.trim().toLongOrNull() }
                 .orEmpty()
         }
 

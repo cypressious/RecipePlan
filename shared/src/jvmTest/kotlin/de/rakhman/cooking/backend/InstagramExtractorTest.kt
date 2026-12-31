@@ -1,10 +1,9 @@
 package de.rakhman.cooking.backend
 
-import com.sun.net.httpserver.HttpExchange
-import com.sun.net.httpserver.HttpServer
+import de.rakhman.cooking.html
+import de.rakhman.cooking.redirect
+import de.rakhman.cooking.withServer
 import kotlinx.coroutines.test.runTest
-import java.net.InetAddress
-import java.net.InetSocketAddress
 import kotlin.test.*
 import kotlin.time.Duration.Companion.minutes
 
@@ -78,29 +77,6 @@ class InstagramExtractorTest {
         assertNull(instagramShortcode("https://www.instagram.com/share/reel/BAabc/"))
         assertFalse(isInstagramShareUrl("https://www.instagram.com/reel/DFOIm9cCMmk/"))
         assertFalse(isInstagramShareUrl("https://www.example.com/share/IirOl4Cm3"))
-    }
-
-    /** Serves [handler] on a local server and returns its base URL to [block]. */
-    private fun withServer(handler: (HttpExchange) -> Unit, block: (String) -> Unit) {
-        val server = HttpServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0)
-        server.createContext("/") { exchange -> exchange.use(handler) }
-        server.start()
-        try {
-            block("http://127.0.0.1:${server.address.port}")
-        } finally {
-            server.stop(0)
-        }
-    }
-
-    private fun HttpExchange.redirect(location: String) {
-        responseHeaders.add("Location", location)
-        sendResponseHeaders(302, -1)
-    }
-
-    private fun HttpExchange.html(html: String) {
-        val bytes = html.toByteArray()
-        sendResponseHeaders(200, bytes.size.toLong())
-        responseBody.write(bytes)
     }
 
     @Test
