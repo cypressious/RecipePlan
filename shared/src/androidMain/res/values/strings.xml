@@ -3,4 +3,5 @@
     <string name="reload">Reload</string>
     <string name="share_recipe">Share recipe</string>
     <string name="no_items">No items</string>
+    <string name="sign_in_again">Sign in again to update your plan</string>
 </resources>

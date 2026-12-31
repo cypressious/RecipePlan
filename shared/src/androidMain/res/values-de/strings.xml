@@ -3,4 +3,5 @@
     <string name="reload">Neu laden</string>
     <string name="share_recipe">Rezept teilen</string>
     <string name="no_items">Keine Einträge</string>
+    <string name="sign_in_again">Melde dich neu an, um deinen Plan zu aktualisieren</string>
 </resources>

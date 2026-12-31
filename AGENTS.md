@@ -28,6 +28,8 @@ Kotlin Multiplatform app with Compose Multiplatform. Only two targets: Android a
       sync.
       Don't change the name or package of `DailyReloadWorker`: WorkManager persists its fully qualified class name, and the
       periodic work is enqueued with `KEEP`, so existing installs would keep a request for a class that no longer exists.
+      A background sync can't show Google's consent prompt. It then sets `setWidgetSignInRequired(true)`, and the widget
+      asks the user to open the app. Other failures must throw, so that the worker retries instead of waiting a day.
     - `jvmMain` has the desktop OAuth flow (`backend/SheetsQuickstart.kt`).
     - `jvmTest` holds the only tests.
 - `androidApp/` holds `MainActivity`: authz, the Android share intent (`ACTION_SEND` → Add screen) and a reload every 30

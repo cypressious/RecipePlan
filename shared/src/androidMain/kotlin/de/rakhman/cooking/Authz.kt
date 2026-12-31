@@ -24,6 +24,11 @@ sealed interface AuthzOutcome {
 
     /** Google's prompt is shown. Its result is delivered to the activity with [REQUEST_CODE_AUTHZ]. */
     data object PromptShown : AuthzOutcome
+
+    /** The user has to grant access, but Google's prompt can only be shown by an activity. Retrying doesn't help. */
+    data object ConsentRequired : AuthzOutcome
+
+    /** May be temporary, e.g. without a network connection. */
     data object Failed : AuthzOutcome
 }
 
@@ -54,7 +59,8 @@ suspend fun handleAuthz(): AuthzOutcome {
 context(context: Context)
 private fun showPrompt(authorizationResult: AuthorizationResult): AuthzOutcome {
     val pendingIntent = authorizationResult.pendingIntent
-    if (context !is Activity || pendingIntent == null) return AuthzOutcome.Failed
+    if (context !is Activity) return AuthzOutcome.ConsentRequired
+    if (pendingIntent == null) return AuthzOutcome.Failed
     return try {
         context.startIntentSenderForResult(pendingIntent.intentSender, REQUEST_CODE_AUTHZ, null, 0, 0, 0, null)
         AuthzOutcome.PromptShown

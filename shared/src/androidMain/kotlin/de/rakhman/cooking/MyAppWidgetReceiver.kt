@@ -31,22 +31,27 @@ class MyAppWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = MyAppWidget()
 }
 
+private class WidgetState(val recipes: List<Recipe>, val signInRequired: Boolean)
+
 class MyAppWidget : GlanceAppWidget() {
     override val stateDefinition: GlanceStateDefinition<*>
-        get() = object : GlanceStateDefinition<List<Recipe>> {
-            override suspend fun getDataStore(context: Context, fileKey: String): DataStore<List<Recipe>> {
+        get() = object : GlanceStateDefinition<WidgetState> {
+            override suspend fun getDataStore(context: Context, fileKey: String): DataStore<WidgetState> {
                 val driver = DriverFactory(context).createDriver()
                 val database = Database(driver)
 
-                return object : DataStore<List<Recipe>> {
-                    override val data: Flow<List<Recipe>>
+                return object : DataStore<WidgetState> {
+                    override val data: Flow<WidgetState>
                         get() = database.recipesQueries.selectAll().asFlow()
                             .combine(database.planQueries.selectAll().asFlow()) { recipeQuery, planQuery ->
                                 val allRecipes = recipeQuery.executeAsList().associateBy { it.id }
-                                planQuery.executeAsList().mapNotNull { allRecipes[it] }
+                                WidgetState(
+                                    recipes = planQuery.executeAsList().mapNotNull { allRecipes[it] },
+                                    signInRequired = context.isWidgetSignInRequired,
+                                )
                             }
 
-                    override suspend fun updateData(transform: suspend (List<Recipe>) -> List<Recipe>): List<Recipe> {
+                    override suspend fun updateData(transform: suspend (WidgetState) -> WidgetState): WidgetState {
                         throw NotImplementedError()
                     }
                 }
@@ -65,8 +70,14 @@ class MyAppWidget : GlanceAppWidget() {
         }
     }
 
+    /** Starting the app also shows Google's sign-in prompt if needed. */
     @Composable
-    private fun WidgetLayout(recipes: List<Recipe>) {
+    private fun openApp() =
+        actionStartActivity(ComponentName(LocalContext.current.packageName, "de.rakhman.cooking.MainActivity"))
+
+    @Composable
+    private fun WidgetLayout(state: WidgetState) {
+        val recipes = state.recipes
         Column(
             modifier = GlanceModifier
                 .fillMaxSize()
@@ -77,11 +88,7 @@ class MyAppWidget : GlanceAppWidget() {
                     .background(GlanceTheme.colors.primaryContainer)
                     .padding(horizontal = 16.dp, vertical = 10.dp)
                     .fillMaxWidth()
-                    .clickable(
-                        actionStartActivity(
-                            ComponentName(LocalContext.current.packageName, "de.rakhman.cooking.MainActivity")
-                        )
-                    )
+                    .clickable(openApp())
             ) {
                 Text(
                     text = LocalContext.current.getString(R.string.app_name),
@@ -91,6 +98,18 @@ class MyAppWidget : GlanceAppWidget() {
                 Button(
                     text = LocalContext.current.getString(R.string.reload),
                     onClick = actionRunCallback<RefreshAction>()
+                )
+            }
+
+            if (state.signInRequired) {
+                Text(
+                    text = LocalContext.current.getString(R.string.sign_in_again),
+                    modifier = GlanceModifier
+                        .fillMaxWidth()
+                        .background(GlanceTheme.colors.errorContainer)
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                        .clickable(openApp()),
+                    style = TextStyle(color = GlanceTheme.colors.onErrorContainer)
                 )
             }
 

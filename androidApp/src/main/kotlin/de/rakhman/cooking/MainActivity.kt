@@ -13,6 +13,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.coroutineScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.google.android.gms.auth.api.identity.AuthorizationResult
 import com.google.android.gms.auth.api.identity.Identity
 import com.google.android.gms.common.api.ApiException
 import de.rakhman.cooking.backend.GoogleServices
@@ -88,7 +89,7 @@ class MainActivity : ComponentActivity() {
                 return
             }
             Log.d("MainActivity", "onActivityResult, completing servicesDeferred.")
-            states.onSignedIn(buildGoogleServices(authorizationResult.toCredentials()), servicesDeferred)
+            lifecycle.coroutineScope.launch { onSignedIn(authorizationResult) }
         }
     }
 
@@ -97,13 +98,18 @@ class MainActivity : ComponentActivity() {
         when (val outcome = handleAuthz()) {
             is AuthzOutcome.Authorized -> {
                 Log.d("MainActivity", "authZ successful, completing servicesDeferred.")
-                states.onSignedIn(buildGoogleServices(outcome.result.toCredentials()), servicesDeferred)
+                onSignedIn(outcome.result)
             }
 
             // Continues in onActivityResult.
             AuthzOutcome.PromptShown -> Unit
-            AuthzOutcome.Failed -> states.onSignInFailed(servicesDeferred)
+            AuthzOutcome.ConsentRequired, AuthzOutcome.Failed -> states.onSignInFailed(servicesDeferred)
         }
+    }
+
+    private suspend fun onSignedIn(result: AuthorizationResult) {
+        states.onSignedIn(buildGoogleServices(result.toCredentials()), servicesDeferred)
+        setWidgetSignInRequired(false)
     }
 
     private fun launchStateHandler(database: Database) {
