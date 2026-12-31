@@ -99,17 +99,21 @@ private fun AddForm(modifier: Modifier, initialTarget: Tab, editingRecipe: Recip
         LaunchedEffect(url) {
             // The title of Instagram pages is just "Instagram", so don't use it.
             if (title.isNotEmpty() || url.isEmpty() || isInstagramUrl(url)) return@LaunchedEffect
-            withContext(Dispatchers.IO) {
+            val pageTitle = withContext(Dispatchers.IO) {
                 try {
-                    val doc = Ksoup.parseGetRequest(url)
-                    title = doc.title()
-                    initialTitle = title
+                    Ksoup.parseGetRequest(url).title()
                 } catch (e: Exception) {
                     if (e is CancellationException) {
                         ensureActive()
                     }
                     e.printStackTrace()
+                    null
                 }
+            }
+            // The user may have entered a title while the page was loading.
+            if (pageTitle != null && title.isEmpty()) {
+                title = pageTitle
+                initialTitle = pageTitle
             }
         }
         ConfirmDiscardingChanges(

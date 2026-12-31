@@ -28,8 +28,9 @@ Kotlin Multiplatform app with Compose Multiplatform. Only two targets: Android a
       sync.
       Don't change the name or package of `DailyReloadWorker`: WorkManager persists its fully qualified class name, and the
       periodic work is enqueued with `KEEP`, so existing installs would keep a request for a class that no longer exists.
-      A background sync can't show Google's consent prompt. It then sets `setWidgetSignInRequired(true)`, and the widget
-      asks the user to open the app. Other failures must throw, so that the worker retries instead of waiting a day.
+      The decisions of a background sync are in `commonMain` (`states/BackgroundSync.kt`), so that they can be tested. It
+      can't show Google's consent prompt, so the widget then asks the user to open the app. Other failures must throw, so
+      that the worker retries instead of waiting a day.
     - `jvmMain` has the desktop OAuth flow (`backend/SheetsQuickstart.kt`).
     - `jvmTest` holds the only tests.
 - `androidApp/` holds `MainActivity`: authz, the Android share intent (`ACTION_SEND` → Add screen) and a reload every 30
@@ -43,7 +44,8 @@ Kotlin Multiplatform app with Compose Multiplatform. Only two targets: Android a
   websites, e.g. `InstagramExtractorNetworkTest` hits Instagram. If it fails, Instagram may have changed its markup; it
   is not necessarily a regression. `-PskipNetworkTests` skips them.
 - `NavigatorTest` is a headless Compose UI test (`androidx.compose.ui.test.v2.runComposeUiTest`). Use the same setup
-  for other UI behavior instead of running the desktop app, which talks to the real Google Sheet.
+  for other UI behavior instead of running the desktop app, which talks to the real Google Sheet. Don't emit events with
+  `runBlocking` in such a test: `emit` waits for the UI, whose thread is then blocked, so the test hangs.
 - Screenshot tests are test classes named `*ScreenshotTest`. They call `assertMatchesGolden(name)`
   (`jvmTest/.../ui/ScreenshotAssertions.kt`), which compares with `shared/src/jvmTest/screenshots/<name>.png`.
     - Text renders differently on every OS, so they only run in the Docker image in `docker/screenshot-tests`,
@@ -77,6 +79,8 @@ Kotlin Multiplatform app with Compose Multiplatform. Only two targets: Android a
   If Maven Central answers 404 for artifacts that exist, add Google's mirror
   `https://maven-central.storage-download.googleapis.com/maven2/` to the `pluginManagement` and
   `dependencyResolutionManagement` repositories in a temporary init script (`-I`, `beforeSettings { … }`).
+  They have no Android SDK: install `platforms;android-37.1` and `build-tools;36.0.0` with `sdkmanager` outside the repo
+  and set `ANDROID_HOME`. The JVM tests and the desktop app don't need it.
 - Gradle retries downloads on 429 and 5xx; `gradle.properties` raises its internal retry count and backoff
   (`org.gradle.internal.network.retry.*`), as Maven Central rate-limits CI runners.
 - The Android build needs a full JDK 17 (with `jlink`). If `JAVA_HOME` points to IntelliJ's bundled JBR, the
@@ -138,7 +142,9 @@ Write code that uses them:
 - To react to an event in a composable, use `CollectEvents<T>` (`ui/uiUtils.kt`). To show a snackbar, emit
   `NotificationEvent`. On Android, `ErrorEvent` shows a toast; on desktop it only prints.
 - Change the plan and shopping list only through `changePlanAndShop` in `RecipesState.kt`. It shows the message with
-  the undo button once the change is saved, so the UI must not emit its own. `UndoTest` tests it with a fake Sheets API.
+  the undo button once the change is saved, so the UI must not emit its own. `UndoTest` tests it.
+- To test state changes, extend `RecipesStateTestCase`. It runs `launchRecipesState` with `FakeSheets`, a fake Sheets API
+  that keeps the cells in memory. `withServer` (`LocalServer.kt`) serves web pages to tests.
 - Google services are passed around as `Deferred<GoogleServices>` (`backend/Sheets.kt`), which holds both `sheets` and
   `drive`.
 - Navigation uses **Navigation 3** (`org.jetbrains.androidx.navigation3`), in `navigation/`:
